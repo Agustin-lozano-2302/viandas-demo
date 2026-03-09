@@ -1,0 +1,64 @@
+'use server'
+
+import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { revalidatePath } from 'next/cache'
+
+function generateCode(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  return Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join('')
+}
+
+export async function createCompany(name: string) {
+  const supabase = await createClient()
+  const slug = name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')
+  let company_code = generateCode()
+
+  // Ensure uniqueness
+  const { data: existing } = await supabase.from('companies').select('company_code').eq('company_code', company_code)
+  if (existing && existing.length > 0) company_code = generateCode()
+
+  const { error } = await supabase.from('companies').insert({ name, slug, company_code })
+  if (error) throw new Error(error.message)
+  revalidatePath('/backoffice/companies')
+}
+
+export async function toggleCompanyActive(id: string, active: boolean) {
+  const supabase = await createClient()
+  const { error } = await supabase.from('companies').update({ active }).eq('id', id)
+  if (error) throw new Error(error.message)
+  revalidatePath('/backoffice/companies')
+}
+
+export async function addEmployee(company_id: string, dni: string, full_name: string) {
+  const adminClient = createAdminClient()
+
+  // Create auth user with DNI-based email
+  const email = `${dni}@employee.viandascorp.internal`
+  const { data: authData, error: authError } = await adminClient.auth.admin.createUser({
+    email,
+    password: dni, // Temporary password = DNI; employee should change on first login
+    email_confirm: true,
+  })
+  if (authError) throw new Error(authError.message)
+
+  // Create employees row
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from('employees')
+    .insert({ id: authData.user.id, company_id, dni, full_name })
+  if (error) {
+    // Rollback: delete auth user
+    await adminClient.auth.admin.deleteUser(authData.user.id)
+    throw new Error(error.message)
+  }
+
+  revalidatePath('/backoffice/companies')
+}
+
+export async function toggleEmployeeActive(id: string, active: boolean) {
+  const supabase = await createClient()
+  const { error } = await supabase.from('employees').update({ active }).eq('id', id)
+  if (error) throw new Error(error.message)
+  revalidatePath('/backoffice/companies')
+}

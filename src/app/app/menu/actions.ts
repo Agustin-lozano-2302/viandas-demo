@@ -1,0 +1,98 @@
+'use server'
+
+import { createClient } from '@/lib/supabase/server'
+import { revalidatePath } from 'next/cache'
+
+function toLocalISO(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+// Rule 5: Validate cutoff server-side
+async function assertBeforeCutoff(date: string, supabase: Awaited<ReturnType<typeof createClient>>) {
+  const todayISO = toLocalISO(new Date())
+
+  if (date < todayISO) {
+    throw new Error('No podés modificar pedidos de días anteriores.')
+  }
+  if (date > todayISO) return // future dates always allowed
+
+  // Today — check cutoff for this day of week
+  const dayOfWeek = new Date().getDay()
+  const { data: config } = await supabase
+    .from('logistics_config')
+    .select('cutoff_time, is_operational')
+    .eq('day_of_week', dayOfWeek)
+    .single()
+
+  if (!config || !config.is_operational) {
+    throw new Error('Este día no es operativo.')
+  }
+
+  const [h, m] = (config.cutoff_time as string).split(':').map(Number)
+  const cutoff = new Date()
+  cutoff.setHours(h, m, 0, 0)
+
+  if (new Date() >= cutoff) {
+    throw new Error(
+      `El horario de corte (${(config.cutoff_time as string).slice(0, 5)}) ya pasó. No podés modificar tu pedido.`
+    )
+  }
+}
+
+export async function confirmOrder(date: string, dailyMenuIds: string[]) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('No autenticado.')
+
+  // Rule 5: cutoff enforcement
+  await assertBeforeCutoff(date, supabase)
+
+  // Rule 1: max 2 items total, validated by category
+  if (dailyMenuIds.length > 2) {
+    throw new Error('Máximo 1 plato principal y 1 postre por día.')
+  }
+
+  let insertRows: object[] = []
+
+  if (dailyMenuIds.length > 0) {
+    // Fetch menus with dish info for Rule 1 + Rule 2 (snapshot)
+    const { data: menus, error: menuErr } = await supabase
+      .from('daily_menus')
+      .select('id, dish:dishes(id, name, price, category)')
+      .in('id', dailyMenuIds)
+
+    if (menuErr) throw new Error(menuErr.message)
+
+    type MenuRow = { id: string; dish: { id: string; name: string; price: number; category: string } | null }
+    const typed = (menus ?? []) as unknown as MenuRow[]
+
+    // Rule 1: enforce max 1 MAIN + 1 DESSERT
+    const mains = typed.filter((m) => m.dish?.category === 'MAIN')
+    const desserts = typed.filter((m) => m.dish?.category === 'DESSERT')
+    if (mains.length > 1) throw new Error('Solo podés elegir 1 plato principal.')
+    if (desserts.length > 1) throw new Error('Solo podés elegir 1 postre.')
+    const unknownDish = typed.filter((m) => !m.dish?.category)
+    if (unknownDish.length > 0) throw new Error('Plato no encontrado.')
+
+    // Rule 2: snapshot name + price at order time
+    insertRows = typed.map((m) => ({
+      employee_id: user.id,
+      daily_menu_id: m.id,
+      date,
+      status: 'CONFIRMED',
+      dish_name: m.dish?.name ?? null,
+      dish_price: m.dish?.price ?? null,
+    }))
+  }
+
+  // Delete existing orders for this date, then re-insert
+  await supabase.from('orders').delete().eq('employee_id', user.id).eq('date', date)
+
+  if (insertRows.length > 0) {
+    const { error } = await supabase.from('orders').insert(insertRows)
+    if (error) throw new Error(error.message)
+  }
+
+  revalidatePath('/app/menu')
+  revalidatePath('/app/my-week')
+}
