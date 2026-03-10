@@ -10,22 +10,22 @@ function generateCode(): string {
 }
 
 export async function createCompany(name: string) {
-  const supabase = await createClient()
+  const adminClient = createAdminClient()
   const slug = name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')
   let company_code = generateCode()
 
   // Ensure uniqueness
-  const { data: existing } = await supabase.from('companies').select('company_code').eq('company_code', company_code)
+  const { data: existing } = await adminClient.from('companies').select('company_code').eq('company_code', company_code)
   if (existing && existing.length > 0) company_code = generateCode()
 
-  const { error } = await supabase.from('companies').insert({ name, slug, company_code })
+  const { error } = await adminClient.from('companies').insert({ name, slug, company_code })
   if (error) throw new Error(error.message)
   revalidatePath('/backoffice/companies')
 }
 
 export async function toggleCompanyActive(id: string, active: boolean) {
-  const supabase = await createClient()
-  const { error } = await supabase.from('companies').update({ active }).eq('id', id)
+  const adminClient = createAdminClient()
+  const { error } = await adminClient.from('companies').update({ active }).eq('id', id)
   if (error) throw new Error(error.message)
   revalidatePath('/backoffice/companies')
 }

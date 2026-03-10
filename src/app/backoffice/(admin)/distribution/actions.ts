@@ -1,10 +1,10 @@
 'use server'
 
-import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { revalidatePath } from 'next/cache'
 
 export async function packOrder(id: string) {
-  const supabase = await createClient()
+  const supabase = createAdminClient()
   const { error } = await supabase
     .from('orders')
     .update({ packed_at: new Date().toISOString() })
@@ -14,7 +14,7 @@ export async function packOrder(id: string) {
 }
 
 export async function unpackOrder(id: string) {
-  const supabase = await createClient()
+  const supabase = createAdminClient()
   const { error } = await supabase
     .from('orders')
     .update({ packed_at: null })

@@ -1,5 +1,5 @@
 export type AdminRole = 'SUPER_ADMIN' | 'LOGISTICS' | 'KITCHEN'
-export type DishCategory = 'MAIN' | 'DESSERT'
+export type DishCategory = 'MAIN' | 'DESSERT' | 'SNACK' | 'BEVERAGE'
 export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'DELIVERED' | 'CANCELLED'
 export type NotificationStatus = 'SENT' | 'DELIVERED' | 'READ' | 'FAILED'
 

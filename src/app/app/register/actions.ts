@@ -22,9 +22,10 @@ export async function registerEmployee(formData: FormData) {
   }
 
   const supabase = await createClient()
+  const admin = createAdminClient()
 
   // Rule 6: validate company_code → get company
-  const { data: company } = await supabase
+  const { data: company } = await admin
     .from('companies')
     .select('id, name, active')
     .eq('company_code', companyCode)
@@ -34,7 +35,7 @@ export async function registerEmployee(formData: FormData) {
   if (!company.active) throw new Error('La empresa no está activa.')
 
   // Check DNI not already in this company
-  const { data: existing } = await supabase
+  const { data: existing } = await admin
     .from('employees')
     .select('id')
     .eq('dni', dni)
@@ -44,7 +45,6 @@ export async function registerEmployee(formData: FormData) {
   if (existing) throw new Error('Este DNI ya está registrado en esta empresa.')
 
   // Create auth user (admin client — no email verification for internal domain)
-  const admin = createAdminClient()
   const email = `${dni}@employee.viandascorp.internal`
 
   const { data: authData, error: authErr } = await admin.auth.admin.createUser({
@@ -61,7 +61,7 @@ export async function registerEmployee(formData: FormData) {
   }
 
   // Create employees row — Rule 3: never hard delete, just active toggle
-  const { error: empErr } = await supabase.from('employees').insert({
+  const { error: empErr } = await admin.from('employees').insert({
     id: authData.user.id,
     company_id: company.id,
     dni,

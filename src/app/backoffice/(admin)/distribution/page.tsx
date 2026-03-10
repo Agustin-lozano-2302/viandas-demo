@@ -1,11 +1,11 @@
-import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { DistributionClient } from '@/components/backoffice/distribution/DistributionClient'
 
 interface SearchParams { date?: string }
 
 export default async function DistributionPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams
-  const supabase = await createClient()
+  const supabase = createAdminClient()
 
   const today = new Date()
   const todayISO = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
@@ -30,7 +30,6 @@ export default async function DistributionPage({ searchParams }: { searchParams:
     employee: { id: string; dni: string; full_name: string; company: { id: string; name: string } | null } | null
     daily_menu: { dish: { id: string; name: string; category: string } | null } | null
   }
-  // Flatten and group by company
   const typedOrders = (orders ?? []) as unknown as OrderRecord[]
   const rows = typedOrders.map((o) => ({
     id: o.id,

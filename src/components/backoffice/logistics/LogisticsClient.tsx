@@ -89,7 +89,7 @@ export function LogisticsClient({ configs: initial }: Props) {
             <div className="flex justify-center">
               <button
                 onClick={() => update(config.id, { is_operational: !config.is_operational })}
-                className={`relative w-10 h-6 rounded-full transition-colors ${
+                className={`relative w-10 h-6 rounded-full transition-colors overflow-hidden ${
                   config.is_operational ? 'bg-teal' : 'bg-cream/20'
                 }`}
               >

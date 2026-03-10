@@ -256,6 +256,8 @@ export function MenuClient({
   const [confirming, startConfirming] = useTransition()
   const [detailMenu, setDetailMenu] = useState<(DailyMenu & { dish: Dish }) | null>(null)
   const [confirmed, setConfirmed] = useState(false)
+  const [showSuccessModal, setShowSuccessModal] = useState(false)
+  const [confirmedSnapshot, setConfirmedSnapshot] = useState<{ main: Dish | null; dessert: Dish | null; date: string } | null>(null)
 
   // Selection state — pre-filled from existing orders
   const initialMain = initialMenus.find(
@@ -306,6 +308,7 @@ export function MenuClient({
 
   function handleConfirm() {
     const ids = [selectedMainId, selectedDessertId].filter(Boolean) as string[]
+    const snapshot = { main: mainDish, dessert: dessertDish, date: selectedDate }
     startConfirming(async () => {
       await confirmOrder(selectedDate, ids)
       setWeekOrderDates((prev) =>
@@ -314,6 +317,8 @@ export function MenuClient({
           : prev.filter((d) => d !== selectedDate)
       )
       setConfirmed(true)
+      setConfirmedSnapshot(snapshot)
+      setShowSuccessModal(true)
     })
   }
 
@@ -421,6 +426,69 @@ export function MenuClient({
         loading={confirming}
         canEdit={canEdit}
       />
+
+      {/* Order success modal */}
+      {showSuccessModal && confirmedSnapshot && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowSuccessModal(false)} />
+          <div className="relative bg-surface rounded-t-3xl w-full max-w-lg px-6 pt-8 pb-10">
+            {/* Checkmark */}
+            <div className="flex justify-center mb-5">
+              <div className="w-20 h-20 bg-teal/15 rounded-full flex items-center justify-center">
+                <svg viewBox="0 0 24 24" fill="none" className="w-10 h-10 text-teal">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} stroke="currentColor" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+            </div>
+
+            <h2 className="text-xl font-bold text-cream text-center mb-1">¡Pedido confirmado!</h2>
+            <p className="text-cream/50 text-sm text-center mb-6 capitalize">
+              {weekDays.find((d) => toLocalISO(d) === confirmedSnapshot.date)
+                ?.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })
+                ?? confirmedSnapshot.date}
+            </p>
+
+            {/* Items */}
+            <div className="bg-carbon rounded-2xl p-4 mb-6 flex flex-col gap-3">
+              {confirmedSnapshot.main && (
+                <div className="flex justify-between items-center">
+                  <div>
+                    <p className="text-xs text-cream/40 mb-0.5">Principal</p>
+                    <p className="text-sm font-medium text-cream">{confirmedSnapshot.main.name}</p>
+                  </div>
+                  <p className="text-sm font-bold text-cream">${Number(confirmedSnapshot.main.price).toFixed(0)}</p>
+                </div>
+              )}
+              {confirmedSnapshot.main && confirmedSnapshot.dessert && (
+                <div className="border-t border-cream/10" />
+              )}
+              {confirmedSnapshot.dessert && (
+                <div className="flex justify-between items-center">
+                  <div>
+                    <p className="text-xs text-cream/40 mb-0.5">Postre</p>
+                    <p className="text-sm font-medium text-cream">{confirmedSnapshot.dessert.name}</p>
+                  </div>
+                  <p className="text-sm font-bold text-cream">${Number(confirmedSnapshot.dessert.price).toFixed(0)}</p>
+                </div>
+              )}
+              <div className="border-t border-cream/10" />
+              <div className="flex justify-between items-center">
+                <p className="text-sm font-semibold text-cream">Total</p>
+                <p className="text-sm font-bold text-teal">
+                  ${((confirmedSnapshot.main?.price ?? 0) + (confirmedSnapshot.dessert?.price ?? 0)).toFixed(2)}
+                </p>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setShowSuccessModal(false)}
+              className="w-full bg-teal text-carbon py-3.5 rounded-xl font-semibold text-sm hover:bg-teal/80 transition-colors"
+            >
+              Listo
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Detail bottom sheet */}
       <DetailBottomSheet

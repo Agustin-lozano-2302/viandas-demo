@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import { createCompany, toggleCompanyActive, addEmployee, toggleEmployeeActive } from '@/app/backoffice/(admin)/companies/actions'
 import type { Company, Employee } from '@/types'
 
@@ -8,8 +9,8 @@ interface Props {
   companies: (Company & { employees: Employee[] })[]
 }
 
-export function CompaniesClient({ companies: initial }: Props) {
-  const [companies] = useState(initial)
+export function CompaniesClient({ companies }: Props) {
+  const router = useRouter()
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [showNewCompany, setShowNewCompany] = useState(false)
   const [newCompanyName, setNewCompanyName] = useState('')
@@ -34,6 +35,7 @@ export function CompaniesClient({ companies: initial }: Props) {
         await createCompany(newCompanyName.trim())
         setNewCompanyName('')
         setShowNewCompany(false)
+        router.refresh()
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Error')
       }
@@ -43,6 +45,7 @@ export function CompaniesClient({ companies: initial }: Props) {
   function handleToggleActive(id: string, active: boolean) {
     startTransition(async () => {
       await toggleCompanyActive(id, !active)
+      router.refresh()
     })
   }
 
@@ -55,6 +58,7 @@ export function CompaniesClient({ companies: initial }: Props) {
         setEmpDni('')
         setEmpName('')
         setAddEmployeeFor(null)
+        router.refresh()
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Error al crear empleado')
       }
@@ -64,6 +68,7 @@ export function CompaniesClient({ companies: initial }: Props) {
   function handleToggleEmployee(id: string, active: boolean) {
     startTransition(async () => {
       await toggleEmployeeActive(id, !active)
+      router.refresh()
     })
   }
 
@@ -158,7 +163,7 @@ export function CompaniesClient({ companies: initial }: Props) {
                   <button
                     onClick={() => handleToggleActive(company.id, company.active)}
                     disabled={isPending}
-                    className={`relative w-10 h-6 rounded-full transition-colors ${
+                    className={`relative w-10 h-6 rounded-full transition-colors overflow-hidden ${
                       company.active ? 'bg-teal' : 'bg-cream/20'
                     }`}
                   >
@@ -239,7 +244,7 @@ export function CompaniesClient({ companies: initial }: Props) {
                           <button
                             onClick={() => handleToggleEmployee(emp.id, emp.active)}
                             disabled={isPending}
-                            className={`relative w-8 h-5 rounded-full transition-colors ${
+                            className={`relative w-8 h-5 rounded-full transition-colors overflow-hidden ${
                               emp.active ? 'bg-teal' : 'bg-cream/20'
                             }`}
                           >

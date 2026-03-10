@@ -21,7 +21,7 @@ type FormState = {
   description: string
   photo_url: string
   price: string
-  category: 'MAIN' | 'DESSERT'
+  category: CategoryValue
   allergen_tags: string[]
   kcal: string
   protein_g: string
@@ -32,10 +32,20 @@ type FormState = {
   carbs_pct: string
 }
 
+const CATEGORIES = [
+  { value: 'MAIN', label: 'Principal' },
+  { value: 'DESSERT', label: 'Postre' },
+  { value: 'SNACK', label: 'Snack' },
+  { value: 'BEVERAGE', label: 'Bebida' },
+] as const
+
+type CategoryValue = typeof CATEGORIES[number]['value']
+
 export function DishModal({ dish, onClose }: DishModalProps) {
   const [isPending, startTransition] = useTransition()
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [customTagInput, setCustomTagInput] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [form, setForm] = useState<FormState>({
@@ -189,28 +199,28 @@ export function DishModal({ dish, onClose }: DishModalProps) {
             </div>
             <div>
               <Label>Categoría</Label>
-              <div className="flex gap-2 mt-1">
-                {(['MAIN', 'DESSERT'] as const).map((cat) => (
+              <div className="flex flex-wrap gap-2 mt-1">
+                {CATEGORIES.map(({ value, label }) => (
                   <button
-                    key={cat}
+                    key={value}
                     type="button"
-                    onClick={() => set('category', cat)}
+                    onClick={() => set('category', value)}
                     className={`flex-1 py-2 rounded-lg text-sm border transition-colors ${
-                      form.category === cat
+                      form.category === value
                         ? 'bg-teal text-carbon border-teal font-medium'
                         : 'border-cream/20 text-cream/60 hover:border-cream/40'
                     }`}
                   >
-                    {cat === 'MAIN' ? 'Principal' : 'Postre'}
+                    {label}
                   </button>
                 ))}
               </div>
             </div>
           </div>
 
-          {/* Allergens */}
+          {/* Allergens + custom tags */}
           <div>
-            <Label>Alérgenos</Label>
+            <Label>Alérgenos y etiquetas</Label>
             <div className="flex flex-wrap gap-2 mt-2">
               {ALLERGENS.map((tag) => (
                 <button
@@ -226,6 +236,55 @@ export function DishModal({ dish, onClose }: DishModalProps) {
                   {tag}
                 </button>
               ))}
+              {/* Custom tags */}
+              {form.allergen_tags.filter((t) => !ALLERGENS.includes(t)).map((tag) => (
+                <span
+                  key={tag}
+                  className="flex items-center gap-1 px-3 py-1 rounded-full text-xs border bg-terracota/20 border-terracota text-terracota"
+                >
+                  {tag}
+                  <button
+                    type="button"
+                    onClick={() => set('allergen_tags', form.allergen_tags.filter((t) => t !== tag))}
+                    className="hover:text-cream transition-colors leading-none"
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+            {/* Custom tag input */}
+            <div className="flex gap-2 mt-2">
+              <input
+                type="text"
+                value={customTagInput}
+                onChange={(e) => setCustomTagInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    const val = customTagInput.trim()
+                    if (val && !form.allergen_tags.includes(val)) {
+                      set('allergen_tags', [...form.allergen_tags, val])
+                    }
+                    setCustomTagInput('')
+                  }
+                }}
+                placeholder="Etiqueta personalizada..."
+                className="flex-1 bg-carbon border border-cream/20 rounded-lg px-3 py-1.5 text-xs text-cream placeholder-cream/30 focus:outline-none focus:ring-2 focus:ring-teal"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const val = customTagInput.trim()
+                  if (val && !form.allergen_tags.includes(val)) {
+                    set('allergen_tags', [...form.allergen_tags, val])
+                  }
+                  setCustomTagInput('')
+                }}
+                className="px-3 py-1.5 text-xs rounded-lg border border-cream/20 text-cream/60 hover:border-cream/40 hover:text-cream transition-colors"
+              >
+                + Agregar
+              </button>
             </div>
           </div>
 
