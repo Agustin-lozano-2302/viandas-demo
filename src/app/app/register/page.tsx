@@ -25,11 +25,12 @@ export default function RegisterPage() {
     <div className="min-h-screen flex flex-col items-center justify-center px-6 bg-carbon py-10">
       {/* Brand */}
       <div className="text-center mb-8">
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-teal mb-4">
-          <span className="text-carbon text-2xl font-bold">V</span>
-        </div>
-        <h1 className="text-3xl font-bold text-cream">Crear cuenta</h1>
-        <p className="text-cream/50 mt-1 text-sm">Ingresá el código de tu empresa para registrarte</p>
+        <img src="/logo.svg" alt="Viandas Corp" className="w-24 h-24 mx-auto mb-4" />
+        <h1 className="font-serif text-3xl font-bold text-cream leading-tight">
+          viandas <span className="text-teal">corp</span>
+        </h1>
+        <p className="text-cream/30 text-xs uppercase tracking-widest mt-1">Alimentación Corporativa</p>
+        <p className="text-cream/50 text-base mt-3">Ingresá el código de tu empresa para registrarte</p>
       </div>
 
       <div className="w-full max-w-sm bg-surface rounded-2xl p-6 border border-cream/10 shadow-xl">

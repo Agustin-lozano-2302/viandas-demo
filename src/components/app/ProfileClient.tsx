@@ -24,6 +24,10 @@ export function ProfileClient({ fullName, dni, companyName }: Props) {
 
   return (
     <div className="min-h-screen bg-carbon px-4 pt-14 pb-28">
+      <div className="flex items-center gap-2 mb-6">
+        <img src="/logo.svg" alt="Viandas Corp" className="w-8 h-8" />
+        <span className="font-serif text-base font-bold text-cream">viandas <span className="text-teal">corp</span></span>
+      </div>
       <h1 className="text-2xl font-bold text-cream mb-8">Mi perfil</h1>
 
       <div className="bg-surface border border-cream/10 rounded-2xl overflow-hidden mb-6">

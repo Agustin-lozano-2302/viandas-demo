@@ -221,7 +221,7 @@ export function DistributionClient({ date, groups: initial }: Props) {
                               Embolsado
                             </>
                           ) : (
-                            'Embolar'
+                            'Embolsar'
                           )}
                         </button>
                       </div>

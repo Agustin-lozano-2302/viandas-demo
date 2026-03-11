@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 72" fill="none">
+  <defs>
+    <linearGradient id="tealGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#00C6BD"/>
+      <stop offset="100%" stop-color="#00A8A1"/>
+    </linearGradient>
+    <linearGradient id="steamGrad" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#00C6BD" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#00C6BD" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Container lid -->
+  <rect x="8" y="28" width="42" height="4" rx="2" fill="url(#tealGrad)"/>
+  <!-- Container body -->
+  <rect x="10" y="32" width="38" height="24" rx="3" fill="#383838" stroke="#00C6BD" stroke-width="1.5"/>
+  <!-- Container bottom shine -->
+  <rect x="13" y="50" width="32" height="3" rx="1.5" fill="#00C6BD" fill-opacity="0.2"/>
+  <!-- Food inside - main -->
+  <ellipse cx="29" cy="40" rx="12" ry="4" fill="#A37F71" fill-opacity="0.7"/>
+  <ellipse cx="29" cy="38.5" rx="10" ry="3" fill="#A37F71"/>
+  <!-- Food detail -->
+  <circle cx="22" cy="38" r="2" fill="#F9F6F0" fill-opacity="0.3"/>
+  <circle cx="29" cy="37" r="1.5" fill="#F9F6F0" fill-opacity="0.2"/>
+  <circle cx="36" cy="38.5" r="2" fill="#F9F6F0" fill-opacity="0.25"/>
+
+  <!-- Steam lines -->
+  <path d="M21 26 C21 23 23 23 23 20 C23 17 21 17 21 14" stroke="url(#steamGrad)" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M29 25 C29 22 31 22 31 19 C31 16 29 16 29 13" stroke="url(#steamGrad)" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M37 26 C37 23 39 23 39 20 C39 17 37 17 37 14" stroke="url(#steamGrad)" stroke-width="1.5" stroke-linecap="round"/>
+
+  <!-- Wordmark: viandas -->
+  <text x="62" y="46" font-family="'Georgia', 'Times New Roman', serif" font-size="28" font-weight="700" fill="#F9F6F0" letter-spacing="-0.5">viandas</text>
+  <!-- Wordmark: corp -->
+  <text x="196" y="46" font-family="'Georgia', 'Times New Roman', serif" font-size="28" font-weight="400" fill="#00C6BD" letter-spacing="-0.5">corp</text>
+
+  <!-- Tagline -->
+  <text x="63" y="60" font-family="'Georgia', 'Times New Roman', serif" font-size="9" fill="#F9F6F0" fill-opacity="0.45" letter-spacing="3">ALIMENTACIÓN CORPORATIVA</text>
+</svg>
