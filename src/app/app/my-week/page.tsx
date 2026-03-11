@@ -93,6 +93,10 @@ export default async function MyWeekPage() {
     <div className="min-h-screen bg-carbon flex flex-col pb-20">
       {/* Header */}
       <header className="bg-surface px-4 pt-14 pb-5 border-b border-cream/10">
+        <div className="flex items-center gap-2 mb-3">
+          <img src="/logo.svg" alt="Viandas Corp" className="w-8 h-8" />
+          <span className="font-serif text-base font-bold text-cream">viandas <span className="text-teal">corp</span></span>
+        </div>
         <p className="text-cream/50 text-sm">Mi semana</p>
         <h1 className="text-2xl font-bold text-cream">{employeeRow?.full_name?.split(' ')[0]}</h1>
       </header>

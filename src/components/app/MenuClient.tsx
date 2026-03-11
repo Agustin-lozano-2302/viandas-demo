@@ -343,6 +343,12 @@ export function MenuClient({
     <div className="min-h-screen bg-carbon flex flex-col">
       {/* Header */}
       <header className="bg-surface px-4 pt-14 pb-5 border-b border-cream/10 shrink-0">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <img src="/logo.svg" alt="Viandas Corp" className="w-8 h-8" />
+            <span className="font-serif text-base font-bold text-cream">viandas <span className="text-teal">corp</span></span>
+          </div>
+        </div>
         <p className="text-cream/50 text-sm">{greeting},</p>
         <h1 className="text-2xl font-bold text-cream leading-tight">{fullName.split(' ')[0]}</h1>
         <p className="text-xs text-cream/30 mt-0.5">{companyName}</p>

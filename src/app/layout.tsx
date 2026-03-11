@@ -1,20 +1,26 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Lora, DM_Sans } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const lora = Lora({
+  variable: "--font-lora",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const dmSans = DM_Sans({
+  variable: "--font-dm-sans",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
   title: "Viandas Corp",
   description: "Gestión de viandas corporativas",
+  icons: {
+    icon: "/favico.svg",
+    shortcut: "/favico.svg",
+  },
 };
 
 export default function RootLayout({
@@ -24,7 +30,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es" className="bg-carbon text-cream">
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased bg-carbon text-cream`}>
+      <body className={`${lora.variable} ${dmSans.variable} antialiased bg-carbon text-cream`}>
         {children}
       </body>
     </html>

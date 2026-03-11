@@ -32,8 +32,14 @@ export default function BackofficeLoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-carbon">
       <div className="bg-surface rounded-2xl shadow-lg p-8 w-full max-w-sm border border-cream/10">
-        <h1 className="text-2xl font-bold text-cream mb-1">Backoffice</h1>
-        <p className="text-sm text-cream/50 mb-6">Ingresá con tu cuenta de administrador</p>
+        <div className="text-center mb-6">
+          <img src="/logo.svg" alt="Viandas Corp" className="w-20 h-20 mx-auto mb-3" />
+          <h1 className="font-serif text-2xl font-bold text-cream leading-tight">
+            viandas <span className="text-teal">corp</span>
+          </h1>
+          <p className="text-cream/30 text-xs uppercase tracking-widest mt-1 mb-3">Backoffice</p>
+          <p className="text-sm text-cream/50">Ingresá con tu cuenta de administrador</p>
+        </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div>
