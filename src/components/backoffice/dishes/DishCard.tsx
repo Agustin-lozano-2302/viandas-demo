@@ -39,16 +39,17 @@ export function DishCard({ dish, onEdit, onDelete, onRestore }: DishCardProps) {
           <div>
             <span className="text-xs text-teal font-medium">{CATEGORY_LABEL[dish.category]}</span>
             <h3 className="text-cream font-semibold leading-tight">{dish.name}</h3>
-            {dish.description && (
+           {/*  {dish.description && (
               <p className="text-cream/50 text-xs mt-0.5 line-clamp-2">{dish.description}</p>
             )}
+              */}
           </div>
           <span className="text-cream font-bold whitespace-nowrap">
             ${Number(dish.price).toFixed(2)}
           </span>
         </div>
 
-        {/* Allergens */}
+   
         {dish.allergen_tags.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {dish.allergen_tags.map((tag) => (
@@ -63,40 +64,46 @@ export function DishCard({ dish, onEdit, onDelete, onRestore }: DishCardProps) {
         )}
 
         {/* Macros + Donut */}
-        <div className="flex items-center gap-3">
-          <div className="flex-1 grid grid-cols-2 gap-1 text-xs">
-            {dish.kcal && <MacroRow label="Kcal" value={dish.kcal} unit="" />}
-            {dish.protein_g && <MacroRow label="Proteínas" value={dish.protein_g} unit="g" />}
-            {dish.carbs_g && <MacroRow label="Carbohidratos" value={dish.carbs_g} unit="g" />}
-            {dish.fat_g && <MacroRow label="Grasas" value={dish.fat_g} unit="g" />}
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex-1 min-w-0 grid text-xs gap-y-1" style={{ gridTemplateColumns: '1fr auto' }}>
+            <span className="text-cream/50">Kcal</span>
+            <span className="text-cream/90 font-medium tabular-nums text-right">{dish.kcal ?? '—'}</span>
+            <span className="text-cream/50">Proteínas</span>
+            <span className="text-cream/90 font-medium tabular-nums text-right">{dish.protein_g != null ? `${dish.protein_g}g` : '—'}</span>
+            <span className="text-cream/50">Carbohidratos</span>
+            <span className="text-cream/90 font-medium tabular-nums text-right">{dish.carbs_g != null ? `${dish.carbs_g}g` : '—'}</span>
+            <span className="text-cream/50">Grasas</span>
+            <span className="text-cream/90 font-medium tabular-nums text-right">{dish.fat_g != null ? `${dish.fat_g}g` : '—'}</span>
           </div>
-          <DonutChart
-            protein={dish.protein_pct}
-            vegetables={dish.vegetables_pct}
-            carbs={dish.carbs_pct}
-            kcal={dish.kcal}
-            size={80}
-          />
+          <div className="shrink-0">
+            <DonutChart
+              protein={dish.protein_pct}
+              vegetables={dish.vegetables_pct}
+              carbs={dish.carbs_pct}
+              kcal={dish.kcal}
+              size={72}
+            />
+          </div>
         </div>
 
         {/* Composition legend */}
-        <div className="flex gap-3 text-xs text-cream/50">
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-cream/50">
           <span className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-teal inline-block" />
-            Prot {dish.protein_pct}%
+            <span className="w-2 h-2 rounded-full bg-teal shrink-0" />
+            Prot {dish.protein_pct ?? 0}%
           </span>
           <span className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-terracota inline-block" />
-            Veg {dish.vegetables_pct}%
+            <span className="w-2 h-2 rounded-full bg-terracota shrink-0" />
+            Veg {dish.vegetables_pct ?? 0}%
           </span>
           <span className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-cream/60 inline-block" />
-            HC {dish.carbs_pct}%
+            <span className="w-2 h-2 rounded-full bg-cream/60 shrink-0" />
+            HC {dish.carbs_pct ?? 0}%
           </span>
         </div>
 
         {/* Actions */}
-        <div className="flex gap-2 pt-1 border-t border-cream/10">
+        <div className="flex gap-2 pt-1 border-t border-cream/10 mt-auto">
           {deleted ? (
             <button
               onClick={() => onRestore(dish.id)}
@@ -126,13 +133,3 @@ export function DishCard({ dish, onEdit, onDelete, onRestore }: DishCardProps) {
   )
 }
 
-function MacroRow({ label, value, unit }: { label: string; value: number | string; unit: string }) {
-  return (
-    <div className="flex justify-between text-cream/60">
-      <span>{label}</span>
-      <span className="text-cream/90 font-medium">
-        {value}{unit}
-      </span>
-    </div>
-  )
-}
