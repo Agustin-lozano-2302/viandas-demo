@@ -62,3 +62,10 @@ export async function toggleEmployeeActive(id: string, active: boolean) {
   if (error) throw new Error(error.message)
   revalidatePath('/backoffice/companies')
 }
+
+export async function deleteEmployee(id: string) {
+  const adminClient = createAdminClient()
+  const { error: empErr } = await adminClient.from('employees').delete().eq('id', id)
+  if (empErr) throw new Error(empErr.message)
+  await adminClient.auth.admin.deleteUser(id)
+}

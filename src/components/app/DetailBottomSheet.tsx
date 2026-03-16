@@ -52,9 +52,7 @@ export function DetailBottomSheet({ dish, isSelected, onSelect, onClose }: Props
 
       {/* Sheet */}
       <div
-        className={`fixed inset-x-0 bottom-0 z-50 bg-surface rounded-t-3xl transition-transform duration-300 ease-out max-h-[90vh] flex flex-col ${
-          visible ? 'translate-y-0' : 'translate-y-full'
-        }`}
+        className={`fixed bottom-0 inset-x-0 z-50 bg-surface rounded-t-3xl transition-transform duration-300 ease-out max-h-[90vh] flex flex-col md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-full md:max-w-lg md:rounded-3xl md:bottom-8 ${visible ? 'translate-y-0' : 'translate-y-full'}`}
       >
         {/* Drag handle */}
         <div className="flex justify-center pt-3 pb-1 shrink-0">
@@ -83,9 +81,7 @@ export function DetailBottomSheet({ dish, isSelected, onSelect, onClose }: Props
                 </span>
                 <h2 className="text-xl font-bold text-cream leading-tight">{dish.name}</h2>
               </div>
-              <span className="text-2xl font-bold text-cream shrink-0">
-                ${Number(dish.price).toFixed(2)}
-              </span>
+              <img src="/logo.svg" alt="Viandas Corp" className="w-9 h-9 shrink-0" />
             </div>
 
             {/* Description */}

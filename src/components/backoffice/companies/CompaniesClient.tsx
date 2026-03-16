@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { createCompany, toggleCompanyActive, addEmployee, toggleEmployeeActive } from '@/app/backoffice/(admin)/companies/actions'
+import { createCompany, toggleCompanyActive, toggleEmployeeActive, deleteEmployee } from '@/app/backoffice/(admin)/companies/actions'
 import type { Company, Employee } from '@/types'
 
 interface Props {
@@ -14,12 +14,10 @@ export function CompaniesClient({ companies }: Props) {
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [showNewCompany, setShowNewCompany] = useState(false)
   const [newCompanyName, setNewCompanyName] = useState('')
-  const [addEmployeeFor, setAddEmployeeFor] = useState<string | null>(null)
-  const [empDni, setEmpDni] = useState('')
-  const [empName, setEmpName] = useState('')
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
 
   function copyCode(code: string) {
     navigator.clipboard.writeText(code)
@@ -49,26 +47,22 @@ export function CompaniesClient({ companies }: Props) {
     })
   }
 
-  function handleAddEmployee(company_id: string) {
-    if (!empDni.trim() || !empName.trim()) return
-    setError(null)
-    startTransition(async () => {
-      try {
-        await addEmployee(company_id, empDni.trim(), empName.trim())
-        setEmpDni('')
-        setEmpName('')
-        setAddEmployeeFor(null)
-        router.refresh()
-      } catch (e) {
-        setError(e instanceof Error ? e.message : 'Error al crear empleado')
-      }
-    })
-  }
-
   function handleToggleEmployee(id: string, active: boolean) {
     startTransition(async () => {
       await toggleEmployeeActive(id, !active)
       router.refresh()
+    })
+  }
+
+  function handleDeleteEmployee(id: string) {
+    startTransition(async () => {
+      try {
+        await deleteEmployee(id)
+        setConfirmDelete(null)
+        router.refresh()
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Error al eliminar')
+      }
     })
   }
 
@@ -123,6 +117,33 @@ export function CompaniesClient({ companies }: Props) {
         </div>
       )}
 
+      {/* Delete confirm modal */}
+      {confirmDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setConfirmDelete(null)} />
+          <div className="relative bg-surface border border-cream/10 rounded-2xl p-6 w-full max-w-sm shadow-2xl">
+            <h2 className="text-cream font-semibold mb-2">¿Eliminar empleado?</h2>
+            <p className="text-sm text-cream/50 mb-5">Esta acción no se puede deshacer. Se eliminará el usuario y su acceso.</p>
+            {error && <p className="text-xs text-terracota mb-3">{error}</p>}
+            <div className="flex gap-3">
+              <button
+                onClick={() => { setConfirmDelete(null); setError(null) }}
+                className="flex-1 py-2 rounded-lg text-sm border border-cream/20 text-cream/60 hover:text-cream transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={() => handleDeleteEmployee(confirmDelete)}
+                disabled={isPending}
+                className="flex-1 py-2 rounded-lg text-sm bg-terracota text-white font-semibold hover:bg-terracota/80 transition-colors disabled:opacity-50"
+              >
+                {isPending ? '...' : 'Eliminar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Companies list */}
       <div className="flex flex-col gap-3">
         {companies.map((company) => {
@@ -133,6 +154,7 @@ export function CompaniesClient({ companies }: Props) {
               <div className="flex items-center gap-4 px-5 py-4">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-3">
+                    <span className="text-xs text-cream/40">Nombre:</span>
                     <h3 className="text-cream font-medium">{company.name}</h3>
                     {!company.active && (
                       <span className="text-xs px-2 py-0.5 rounded-full bg-terracota/20 text-terracota">Inactiva</span>
@@ -154,7 +176,7 @@ export function CompaniesClient({ companies }: Props) {
                       )}
                     </div>
                     <span className="text-xs text-cream/40">
-                      {company.employees.length} empleados
+                      {company.employees.length} empleado{company.employees.length !== 1 ? 's' : ''}
                     </span>
                   </div>
                 </div>
@@ -163,13 +185,13 @@ export function CompaniesClient({ companies }: Props) {
                   <button
                     onClick={() => handleToggleActive(company.id, company.active)}
                     disabled={isPending}
-                    className={`relative w-10 h-6 rounded-full transition-colors overflow-hidden ${
+                    className={`relative w-10 h-6 rounded-full transition-colors ${
                       company.active ? 'bg-teal' : 'bg-cream/20'
                     }`}
                   >
                     <span
-                      className={`absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-transform ${
-                        company.active ? 'translate-x-5' : 'translate-x-1'
+                      className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white shadow transition-transform ${
+                        company.active ? 'translate-x-4' : 'translate-x-0'
                       }`}
                     />
                   </button>
@@ -185,51 +207,6 @@ export function CompaniesClient({ companies }: Props) {
               {/* Employees expanded */}
               {isExpanded && (
                 <div className="border-t border-cream/10 px-5 py-4 bg-carbon/30">
-                  {/* Add employee form */}
-                  {addEmployeeFor === company.id ? (
-                    <div className="flex gap-3 mb-4">
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        placeholder="DNI"
-                        value={empDni}
-                        onChange={(e) => setEmpDni(e.target.value.replace(/\D/g, ''))}
-                        className="w-32 bg-carbon border border-cream/20 rounded-lg px-3 py-2 text-sm text-cream placeholder-cream/30 focus:outline-none focus:ring-2 focus:ring-teal"
-                      />
-                      <input
-                        type="text"
-                        placeholder="Nombre completo"
-                        value={empName}
-                        onChange={(e) => setEmpName(e.target.value)}
-                        className="flex-1 bg-carbon border border-cream/20 rounded-lg px-3 py-2 text-sm text-cream placeholder-cream/30 focus:outline-none focus:ring-2 focus:ring-teal"
-                      />
-                      <button
-                        onClick={() => handleAddEmployee(company.id)}
-                        disabled={isPending}
-                        className="px-3 py-2 bg-teal text-carbon text-sm font-semibold rounded-lg hover:bg-teal/80 transition-colors disabled:opacity-50"
-                      >
-                        {isPending ? '...' : 'Agregar'}
-                      </button>
-                      <button
-                        onClick={() => { setAddEmployeeFor(null); setEmpDni(''); setEmpName('') }}
-                        className="px-3 py-2 text-cream/40 hover:text-cream transition-colors text-sm"
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      onClick={() => setAddEmployeeFor(company.id)}
-                      className="text-xs text-teal hover:text-teal/70 transition-colors mb-3"
-                    >
-                      + Agregar empleado por DNI
-                    </button>
-                  )}
-
-                  {error && addEmployeeFor === company.id && (
-                    <p className="text-xs text-terracota mb-3">{error}</p>
-                  )}
-
                   {/* Employee list */}
                   {company.employees.length === 0 ? (
                     <p className="text-xs text-cream/30 py-2">Sin empleados registrados.</p>
@@ -237,23 +214,42 @@ export function CompaniesClient({ companies }: Props) {
                     <div className="flex flex-col gap-1">
                       {company.employees.map((emp) => (
                         <div key={emp.id} className="flex items-center gap-3 py-2 border-b border-cream/5 last:border-0">
-                          <div className="flex-1 flex items-center gap-3">
-                            <code className="text-xs font-mono text-cream/50 w-24">{emp.dni}</code>
-                            <span className="text-sm text-cream">{emp.full_name}</span>
+                          <div className="flex-1 flex items-center gap-3 min-w-0">
+                            <div className="min-w-0">
+                              <span className="text-sm text-cream block truncate">{emp.full_name}</span>
+                            </div>
+                            {!emp.active && (
+                              <span className="text-xs px-1.5 py-0.5 rounded-full bg-terracota/15 text-terracota shrink-0">Bloqueado</span>
+                            )}
                           </div>
-                          <button
-                            onClick={() => handleToggleEmployee(emp.id, emp.active)}
-                            disabled={isPending}
-                            className={`relative w-8 h-5 rounded-full transition-colors overflow-hidden ${
-                              emp.active ? 'bg-teal' : 'bg-cream/20'
-                            }`}
-                          >
-                            <span
-                              className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${
-                                emp.active ? 'translate-x-3.5' : 'translate-x-0.5'
+                          <div className="flex items-center gap-2 shrink-0">
+                            {/* Block/Unblock toggle */}
+                            <button
+                              onClick={() => handleToggleEmployee(emp.id, emp.active)}
+                              disabled={isPending}
+                              title={emp.active ? 'Bloquear acceso' : 'Desbloquear acceso'}
+                              className={`relative w-8 h-5 rounded-full transition-colors ${
+                                emp.active ? 'bg-teal' : 'bg-cream/20'
                               }`}
-                            />
-                          </button>
+                            >
+                              <span
+                                className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${
+                                  emp.active ? 'translate-x-3' : 'translate-x-0'
+                                }`}
+                              />
+                            </button>
+                            {/* Delete */}
+                            <button
+                              onClick={() => setConfirmDelete(emp.id)}
+                              disabled={isPending}
+                              title="Eliminar empleado"
+                              className="w-6 h-6 flex items-center justify-center rounded text-cream/30 hover:text-terracota hover:bg-terracota/10 transition-colors"
+                            >
+                              <svg viewBox="0 0 16 16" fill="currentColor" className="w-3.5 h-3.5">
+                                <path fillRule="evenodd" d="M5 3.25V4H2.75a.75.75 0 0 0 0 1.5h.3l.815 8.15A1.5 1.5 0 0 0 5.357 15h5.285a1.5 1.5 0 0 0 1.493-1.35l.815-8.15h.3a.75.75 0 0 0 0-1.5H11v-.75A2.25 2.25 0 0 0 8.75 1h-1.5A2.25 2.25 0 0 0 5 3.25Zm2.25-.75a.75.75 0 0 0-.75.75V4h3v-.75a.75.75 0 0 0-.75-.75h-1.5ZM6.05 6a.75.75 0 0 1 .787.713l.275 5.5a.75.75 0 0 1-1.498.075l-.275-5.5A.75.75 0 0 1 6.05 6Zm3.9 0a.75.75 0 0 1 .712.787l-.275 5.5a.75.75 0 0 1-1.498-.075l.275-5.5a.75.75 0 0 1 .786-.711Z" clipRule="evenodd" />
+                              </svg>
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>
