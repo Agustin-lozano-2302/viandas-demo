@@ -39,16 +39,17 @@ export function DishCard({ dish, onEdit, onDelete, onRestore }: DishCardProps) {
           <div>
             <span className="text-xs text-teal font-medium">{CATEGORY_LABEL[dish.category]}</span>
             <h3 className="text-cream font-semibold leading-tight">{dish.name}</h3>
-            {dish.description && (
+           {/*  {dish.description && (
               <p className="text-cream/50 text-xs mt-0.5 line-clamp-2">{dish.description}</p>
             )}
+              */}
           </div>
           <span className="text-cream font-bold whitespace-nowrap">
             ${Number(dish.price).toFixed(2)}
           </span>
         </div>
 
-        {/* Allergens */}
+   
         {dish.allergen_tags.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {dish.allergen_tags.map((tag) => (
@@ -96,7 +97,7 @@ export function DishCard({ dish, onEdit, onDelete, onRestore }: DishCardProps) {
         </div>
 
         {/* Actions */}
-        <div className="flex gap-2 pt-1 border-t border-cream/10">
+        <div className="flex gap-2 pt-1 border-t border-cream/10 mt-auto">
           {deleted ? (
             <button
               onClick={() => onRestore(dish.id)}

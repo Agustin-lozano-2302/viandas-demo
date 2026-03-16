@@ -6,12 +6,14 @@ import type { Dish } from '@/types'
 
 interface Props {
   dish: Dish | null
-  isSelected: boolean
-  onSelect: () => void
+  isOrdered: boolean
+  canOrder: boolean
+  loading: boolean
+  onConfirm: () => void
   onClose: () => void
 }
 
-export function DetailBottomSheet({ dish, isSelected, onSelect, onClose }: Props) {
+export function DetailBottomSheet({ dish, isOrdered, canOrder, loading, onConfirm, onClose }: Props) {
   const [mounted, setMounted] = useState(false)
   const [visible, setVisible] = useState(false)
 
@@ -73,7 +75,7 @@ export function DetailBottomSheet({ dish, isSelected, onSelect, onClose }: Props
           )}
 
           <div className="px-5 py-5 flex flex-col gap-5">
-            {/* Name + price */}
+            {/* Name */}
             <div className="flex items-start justify-between gap-4">
               <div>
                 <span className="text-xs text-teal font-medium">
@@ -127,8 +129,6 @@ export function DetailBottomSheet({ dish, isSelected, onSelect, onClose }: Props
                     ))}
                   </div>
                 </div>
-
-                {/* Composition legend */}
                 <div className="flex gap-4 mt-3">
                   {[
                     { label: `Proteínas ${dish.protein_pct}%`, color: 'bg-teal' },
@@ -154,16 +154,23 @@ export function DetailBottomSheet({ dish, isSelected, onSelect, onClose }: Props
           >
             Cerrar
           </button>
-          <button
-            onClick={() => { onSelect(); onClose() }}
-            className={`flex-1 py-3 rounded-2xl text-sm font-semibold transition-colors ${
-              isSelected
-                ? 'bg-terracota/20 border border-terracota text-terracota'
-                : 'bg-teal text-carbon hover:bg-teal/80'
-            }`}
-          >
-            {isSelected ? 'Deseleccionar' : 'Seleccionar'}
-          </button>
+
+          {isOrdered ? (
+            <div className="flex-1 py-3 rounded-2xl bg-teal/10 border border-teal/30 flex items-center justify-center gap-2">
+              <svg viewBox="0 0 16 16" fill="currentColor" className="w-4 h-4 text-teal">
+                <path fillRule="evenodd" d="M12.416 3.376a.75.75 0 0 1 .208 1.04l-5 7.5a.75.75 0 0 1-1.154.114l-3-3a.75.75 0 0 1 1.06-1.06l2.353 2.353 4.493-6.74a.75.75 0 0 1 1.04-.207Z" />
+              </svg>
+              <span className="text-sm font-semibold text-teal">Pedido confirmado</span>
+            </div>
+          ) : (
+            <button
+              onClick={onConfirm}
+              disabled={!canOrder || loading}
+              className="flex-1 py-3 rounded-2xl bg-teal text-carbon text-sm font-semibold hover:bg-teal/80 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {loading ? 'Confirmando...' : !canOrder ? 'Fuera de horario' : 'Confirmar pedido'}
+            </button>
+          )}
         </div>
       </div>
     </>

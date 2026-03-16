@@ -146,7 +146,7 @@ export function Sidebar() {
           </svg>
           {!collapsed && <span>Cerrar sesión</span>}
         </button>
-
+{/* 
         <button
           onClick={() => setCollapsed((c) => !c)}
           title={collapsed ? 'Expandir sidebar' : 'Colapsar sidebar'}
@@ -161,12 +161,15 @@ export function Sidebar() {
           </svg>
           {!collapsed && <span>Colapsar</span>}
         </button>
+        */}
 
         {!collapsed && (
-          <div className="flex items-center gap-1.5 px-3 pt-1 pb-0.5">
-            <span className="text-cream/25 text-[11px]">by</span>
-            <img src="/dc-new-large.svg" alt="DC Smart" className="h-4 w-auto opacity-35" />
-          </div>
+          <a href="https://dcsmart.com.ar/" target="_blank" rel="noopener noreferrer">
+            <div className="flex items-center gap-1.5 px-3 pt-1 pb-0.5">
+              <span className="text-cream/25 text-[11px]">by</span>
+              <img src="/dc-new-large.svg" alt="DC Smart" className="h-24 w-auto opacity-35" />
+            </div>
+          </a>
         )}
       </div>
     </aside>

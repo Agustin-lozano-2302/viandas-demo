@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition, useCallback } from 'react'
+import { useState, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { confirmOrder } from '@/app/app/menu/actions'
 import { DetailBottomSheet } from './DetailBottomSheet'
@@ -87,7 +87,7 @@ function WeekSelector({
           <button
             key={iso}
             onClick={() => onSelect(iso)}
-            className={`flex flex-col items-center gap-1 px-3 py-2.5 rounded-2xl shrink-0 min-w-[3.5rem] transition-colors ${
+            className={`flex flex-col items-center gap-1 px-3 py-2.5 rounded-2xl shrink-0 min-w-14 transition-colors ${
               isSelected
                 ? 'bg-teal text-carbon'
                 : !operative
@@ -117,52 +117,30 @@ function WeekSelector({
   )
 }
 
-function NutritionalInfo({ dish }: { dish: Dish }) {
-  if (!dish.kcal && !dish.protein_g && !dish.carbs_g && !dish.fat_g) return null
-  return (
-    <div className="flex flex-col gap-1 text-right shrink-0">
-      {dish.kcal && (
-        <span className="text-[10px] font-semibold text-teal/80">{dish.kcal} kcal</span>
-      )}
-      {dish.protein_g && (
-        <span className="text-[10px] text-cream/40">P: {dish.protein_g}g</span>
-      )}
-      {dish.carbs_g && (
-        <span className="text-[10px] text-cream/40">H: {dish.carbs_g}g</span>
-      )}
-      {dish.fat_g && (
-        <span className="text-[10px] text-cream/40">G: {dish.fat_g}g</span>
-      )}
-    </div>
-  )
-}
-
 function DishCard({
   menu,
-  selected,
-  onSelect,
-  onDetail,
+  isOrdered,
+  onClick,
   disabled,
 }: {
   menu: DailyMenu & { dish: Dish }
-  selected: boolean
-  onSelect: () => void
-  onDetail: () => void
+  isOrdered: boolean
+  onClick: () => void
   disabled: boolean
 }) {
   const dish = menu.dish
 
   return (
     <div
-      onClick={disabled ? undefined : onSelect}
+      onClick={disabled ? undefined : onClick}
       className={`relative rounded-2xl overflow-hidden border-2 transition-all cursor-pointer flex flex-col ${
-        selected
+        isOrdered
           ? 'border-teal shadow-lg shadow-teal/20'
           : 'border-cream/10 hover:border-cream/25'
       } ${disabled ? 'opacity-60 cursor-default' : ''}`}
     >
-      {/* Selected checkmark */}
-      {selected && (
+      {/* Ordered badge */}
+      {isOrdered && (
         <div className="absolute top-2.5 right-2.5 z-10 w-6 h-6 bg-teal rounded-full flex items-center justify-center shadow">
           <svg viewBox="0 0 16 16" fill="currentColor" className="w-3.5 h-3.5 text-carbon">
             <path fillRule="evenodd" d="M12.416 3.376a.75.75 0 0 1 .208 1.04l-5 7.5a.75.75 0 0 1-1.154.114l-3-3a.75.75 0 0 1 1.06-1.06l2.353 2.353 4.493-6.74a.75.75 0 0 1 1.04-.207Z" />
@@ -172,8 +150,7 @@ function DishCard({
 
       {/* Photo */}
       <div className="aspect-4/3 bg-carbon overflow-hidden">
-          <img src={dish.photo_url  || ""} alt={dish.name} className="w-full h-full object-cover" />
-   
+        <img src={dish.photo_url || ''} alt={dish.name} className="w-full h-full object-cover" />
       </div>
 
       {/* Info */}
@@ -196,18 +173,7 @@ function DishCard({
           </div>
         )}
 
-        <div className="flex items-end justify-between mt-auto pt-1">
-          <button
-            onClick={(e) => { e.stopPropagation(); onDetail() }}
-            className="text-xs text-teal/80 hover:text-teal text-left transition-colors"
-          >
-            Ver detalle →
-          </button>
-          {/* Nutritional info on desktop */}
-          <div className="hidden sm:block">
-            <NutritionalInfo dish={dish} />
-          </div>
-        </div>
+        <p className="text-xs text-teal/70 mt-auto pt-1">Ver detalle →</p>
       </div>
     </div>
   )
@@ -215,44 +181,34 @@ function DishCard({
 
 function DishCardDesktop({
   menu,
-  selected,
-  onSelect,
-  onDetail,
+  isOrdered,
+  onClick,
   disabled,
 }: {
   menu: DailyMenu & { dish: Dish }
-  selected: boolean
-  onSelect: () => void
-  onDetail: () => void
+  isOrdered: boolean
+  onClick: () => void
   disabled: boolean
 }) {
   const dish = menu.dish
 
   return (
     <div
-      onClick={disabled ? undefined : onSelect}
+      onClick={disabled ? undefined : onClick}
       className={`relative rounded-2xl overflow-hidden border-2 transition-all cursor-pointer flex gap-0 ${
-        selected
+        isOrdered
           ? 'border-teal shadow-lg shadow-teal/20'
           : 'border-cream/10 hover:border-cream/25'
       } ${disabled ? 'opacity-60 cursor-default' : ''}`}
     >
-      {selected && (
-        <div className="absolute top-2.5 right-2.5 z-10 w-6 h-6 bg-teal rounded-full flex items-center justify-center shadow">
-          <svg viewBox="0 0 16 16" fill="currentColor" className="w-3.5 h-3.5 text-carbon">
-            <path fillRule="evenodd" d="M12.416 3.376a.75.75 0 0 1 .208 1.04l-5 7.5a.75.75 0 0 1-1.154.114l-3-3a.75.75 0 0 1 1.06-1.06l2.353 2.353 4.493-6.74a.75.75 0 0 1 1.04-.207Z" />
-          </svg>
-        </div>
-      )}
-
       {/* Photo */}
-      <div className="w-28 shrink-0 bg-carbon overflow-hidden">
-          <img src={dish.photo_url || ""} alt={dish.name} className="w-full h-full object-cover" />
+      <div className="w-28 h-24 shrink-0 bg-carbon overflow-hidden">
+        <img src={dish.photo_url || ''} alt={dish.name} className="w-full h-full object-cover" />
       </div>
 
       {/* Info */}
       <div className="flex-1 p-3 bg-surface flex flex-col gap-1.5">
-        <h3 className="text-sm font-semibold text-cream leading-tight pr-8">{dish.name}</h3>
+        <h3 className="text-sm font-semibold text-cream leading-tight">{dish.name}</h3>
         {dish.allergen_tags.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {dish.allergen_tags.slice(0, 3).map((t) => (
@@ -262,67 +218,29 @@ function DishCardDesktop({
             ))}
           </div>
         )}
-        <button
-          onClick={(e) => { e.stopPropagation(); onDetail() }}
-          className="text-xs text-teal/80 hover:text-teal text-left transition-colors mt-auto"
-        >
-          Ver detalle →
-        </button>
+        <p className="text-xs text-teal/70 mt-auto">Ver detalle →</p>
       </div>
 
       {/* Nutritional sidebar */}
       <div className="shrink-0 w-20 bg-carbon/40 border-l border-cream/10 flex flex-col items-center justify-center gap-1 px-2 py-3">
-      
+        {isOrdered ? (
+          <>
+            <div className="w-7 h-7 bg-teal rounded-full flex items-center justify-center">
+              <svg viewBox="0 0 16 16" fill="currentColor" className="w-4 h-4 text-carbon">
+                <path fillRule="evenodd" d="M12.416 3.376a.75.75 0 0 1 .208 1.04l-5 7.5a.75.75 0 0 1-1.154.114l-3-3a.75.75 0 0 1 1.06-1.06l2.353 2.353 4.493-6.74a.75.75 0 0 1 1.04-.207Z" />
+              </svg>
+            </div>
+            <span className="text-[9px] text-teal font-medium">Pedido</span>
+          </>
+        ) : (
           <>
             <span className="text-xs font-bold text-teal">{dish.kcal}</span>
             <span className="text-[9px] text-cream/40 uppercase tracking-wide">kcal</span>
+            {dish.protein_g && <span className="text-[9px] text-cream/40">P {dish.protein_g}g</span>}
+            {dish.carbs_g && <span className="text-[9px] text-cream/40">H {dish.carbs_g}g</span>}
+            {dish.fat_g && <span className="text-[9px] text-cream/40">G {dish.fat_g}g</span>}
           </>
-      
-        {dish.protein_g && <span className="text-[9px] text-cream/40">P {dish.protein_g}g</span>}
-        {dish.carbs_g && <span className="text-[9px] text-cream/40">H {dish.carbs_g}g</span>}
-        {dish.fat_g && <span className="text-[9px] text-cream/40">G {dish.fat_g}g</span>}
-      </div>
-    </div>
-  )
-}
-
-function StickyFooter({
-  mainDish,
-  dessertDish,
-  onConfirm,
-  loading,
-  canEdit,
-}: {
-  mainDish: Dish | null
-  dessertDish: Dish | null
-  onConfirm: () => void
-  loading: boolean
-  canEdit: boolean
-}) {
-  if (!mainDish && !dessertDish) return null
-  if (!canEdit) return null
-
-  const summary = [
-    mainDish ? '1 Principal' : null,
-    dessertDish ? '1 Postre' : null,
-  ]
-    .filter(Boolean)
-    .join(' + ')
-
-  return (
-    <div className="fixed inset-x-0 bottom-16 z-30 px-4 pb-3 md:bottom-4 md:max-w-xl md:mx-auto md:left-0 md:right-0">
-      <div className="bg-surface border border-cream/10 rounded-2xl p-4 shadow-2xl flex items-center gap-4">
-        <div className="flex-1 min-w-0">
-          <p className="text-xs text-cream/50">{summary}</p>
-          <p className="text-sm text-cream/70">Confirmá tu pedido</p>
-        </div>
-        <button
-          onClick={onConfirm}
-          disabled={loading}
-          className="bg-teal text-carbon font-semibold px-5 py-3 rounded-xl text-sm hover:bg-teal/80 transition-colors disabled:opacity-50 shrink-0"
-        >
-          {loading ? 'Confirmando...' : 'Confirmar Pedido'}
-        </button>
+        )}
       </div>
     </div>
   )
@@ -343,38 +261,20 @@ export function MenuClient({
   const weekDays = getWeekDays(new Date())
   const [selectedDate, setSelectedDate] = useState(initialDate)
   const [menus, setMenus] = useState(initialMenus)
+  const [orderedMenuIds, setOrderedMenuIds] = useState(initialOrderedMenuIds)
   const [weekOrderDates, setWeekOrderDates] = useState(initialWeekOrderDates)
   const [loading, setLoading] = useState(false)
-  const [confirming, startConfirming] = useTransition()
+  const [confirmingId, setConfirmingId] = useState<string | null>(null)
   const [detailMenu, setDetailMenu] = useState<(DailyMenu & { dish: Dish }) | null>(null)
-  const [confirmed, setConfirmed] = useState(false)
   const [showSuccessModal, setShowSuccessModal] = useState(false)
-  const [confirmedSnapshot, setConfirmedSnapshot] = useState<{ main: Dish | null; dessert: Dish | null; date: string } | null>(null)
-
-  // One order per day: track if the current day already has orders
-  const [hasExistingOrder, setHasExistingOrder] = useState(initialOrderedMenuIds.length > 0)
-
-  // Selection state — pre-filled from existing orders
-  const initialMain = initialMenus.find(
-    (m) => initialOrderedMenuIds.includes(m.id) && m.dish.category === 'MAIN'
-  )?.id ?? null
-  const initialDessert = initialMenus.find(
-    (m) => initialOrderedMenuIds.includes(m.id) && m.dish.category === 'DESSERT'
-  )?.id ?? null
-
-  const [selectedMainId, setSelectedMainId] = useState<string | null>(initialMain)
-  const [selectedDessertId, setSelectedDessertId] = useState<string | null>(initialDessert)
+  const [confirmedDish, setConfirmedDish] = useState<{ dish: Dish; date: string } | null>(null)
 
   const supabase = createClient()
-  // canEdit: must be within time window AND not have already ordered
-  const canEdit = isEditable(selectedDate, logisticsConfig) && !hasExistingOrder
+  const canEdit = isEditable(selectedDate, logisticsConfig)
 
   const handleDayChange = useCallback(async (date: string) => {
     if (date === selectedDate) return
     setSelectedDate(date)
-    setSelectedMainId(null)
-    setSelectedDessertId(null)
-    setConfirmed(false)
     setLoading(true)
 
     const [{ data: newMenus }, { data: newOrders }] = await Promise.all([
@@ -386,46 +286,29 @@ export function MenuClient({
     const orderedIds = (newOrders ?? []).map((o: { daily_menu_id: string }) => o.daily_menu_id)
 
     setMenus(menus)
-    setHasExistingOrder(orderedIds.length > 0)
-    setSelectedMainId(menus.find((m) => orderedIds.includes(m.id) && m.dish.category === 'MAIN')?.id ?? null)
-    setSelectedDessertId(menus.find((m) => orderedIds.includes(m.id) && m.dish.category === 'DESSERT')?.id ?? null)
+    setOrderedMenuIds(orderedIds)
     setLoading(false)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDate, employeeId])
 
-  function selectMain(menuId: string) {
-    if (hasExistingOrder) return
-    setSelectedMainId((prev) => (prev === menuId ? null : menuId))
-    setConfirmed(false)
-  }
-
-  function selectDessert(menuId: string) {
-    if (hasExistingOrder) return
-    setSelectedDessertId((prev) => (prev === menuId ? null : menuId))
-    setConfirmed(false)
-  }
-
-  function handleConfirm() {
-    const ids = [selectedMainId, selectedDessertId].filter(Boolean) as string[]
-    const snapshot = { main: mainDish, dessert: dessertDish, date: selectedDate }
-    startConfirming(async () => {
-      await confirmOrder(selectedDate, ids)
-      setWeekOrderDates((prev) =>
-        ids.length > 0
-          ? [...new Set([...prev, selectedDate])]
-          : prev.filter((d) => d !== selectedDate)
-      )
-      setHasExistingOrder(true)
-      setConfirmed(true)
-      setConfirmedSnapshot(snapshot)
+  async function handleConfirm() {
+    if (!detailMenu) return
+    const menuId = detailMenu.id
+    setConfirmingId(menuId)
+    try {
+      await confirmOrder(selectedDate, [menuId])
+      setOrderedMenuIds((prev) => [...new Set([...prev, menuId])])
+      setWeekOrderDates((prev) => [...new Set([...prev, selectedDate])])
+      setConfirmedDish({ dish: detailMenu.dish, date: selectedDate })
+      setDetailMenu(null)
       setShowSuccessModal(true)
-    })
+    } finally {
+      setConfirmingId(null)
+    }
   }
 
   const mainMenus = menus.filter((m) => m.dish.category === 'MAIN')
   const dessertMenus = menus.filter((m) => m.dish.category === 'DESSERT')
-  const mainDish = menus.find((m) => m.id === selectedMainId)?.dish ?? null
-  const dessertDish = menus.find((m) => m.id === selectedDessertId)?.dish ?? null
 
   const greeting = (() => {
     const h = new Date().getHours()
@@ -472,19 +355,16 @@ export function MenuClient({
       {/* Day label */}
       <div className="px-4 pt-5 pb-2 shrink-0 max-w-3xl mx-auto w-full">
         <p className="text-sm text-cream/50 capitalize">{dayLabel}</p>
-        {confirmed && (
-          <p className="text-xs text-teal mt-0.5">✓ Pedido confirmado</p>
+        {orderedMenuIds.length > 0 && (
+          <p className="text-xs text-teal mt-0.5">✓ Tenés pedido para este día</p>
         )}
-        {hasExistingOrder && !confirmed && (
-          <p className="text-xs text-teal mt-0.5">✓ Ya tenés un pedido para este día</p>
-        )}
-        {!canEdit && !loading && !hasExistingOrder && menus.length > 0 && (
+        {!canEdit && !loading && menus.length > 0 && orderedMenuIds.length === 0 && (
           <p className="text-xs text-terracota mt-0.5">El horario de corte ya pasó — pedido no modificable</p>
         )}
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto pb-40 md:pb-24">
+      <div className="flex-1 overflow-y-auto pb-28">
         <div className="max-w-3xl mx-auto">
           {loading ? (
             <>
@@ -497,16 +377,14 @@ export function MenuClient({
             <>
               {mainMenus.length > 0 && (
                 <Section title="Platos Principales">
-                  {/* Mobile: 2-col grid; Desktop: list with nutritional sidebar */}
                   <div className="grid grid-cols-2 gap-3 md:hidden">
                     {mainMenus.map((menu) => (
                       <DishCard
                         key={menu.id}
                         menu={menu}
-                        selected={selectedMainId === menu.id}
-                        onSelect={() => selectMain(menu.id)}
-                        onDetail={() => setDetailMenu(menu)}
-                        disabled={!canEdit}
+                        isOrdered={orderedMenuIds.includes(menu.id)}
+                        onClick={() => setDetailMenu(menu)}
+                        disabled={false}
                       />
                     ))}
                   </div>
@@ -515,10 +393,9 @@ export function MenuClient({
                       <DishCardDesktop
                         key={menu.id}
                         menu={menu}
-                        selected={selectedMainId === menu.id}
-                        onSelect={() => selectMain(menu.id)}
-                        onDetail={() => setDetailMenu(menu)}
-                        disabled={!canEdit}
+                        isOrdered={orderedMenuIds.includes(menu.id)}
+                        onClick={() => setDetailMenu(menu)}
+                        disabled={false}
                       />
                     ))}
                   </div>
@@ -532,10 +409,9 @@ export function MenuClient({
                       <DishCard
                         key={menu.id}
                         menu={menu}
-                        selected={selectedDessertId === menu.id}
-                        onSelect={() => selectDessert(menu.id)}
-                        onDetail={() => setDetailMenu(menu)}
-                        disabled={!canEdit}
+                        isOrdered={orderedMenuIds.includes(menu.id)}
+                        onClick={() => setDetailMenu(menu)}
+                        disabled={false}
                       />
                     ))}
                   </div>
@@ -544,10 +420,9 @@ export function MenuClient({
                       <DishCardDesktop
                         key={menu.id}
                         menu={menu}
-                        selected={selectedDessertId === menu.id}
-                        onSelect={() => selectDessert(menu.id)}
-                        onDetail={() => setDetailMenu(menu)}
-                        disabled={!canEdit}
+                        isOrdered={orderedMenuIds.includes(menu.id)}
+                        onClick={() => setDetailMenu(menu)}
+                        disabled={false}
                       />
                     ))}
                   </div>
@@ -558,17 +433,8 @@ export function MenuClient({
         </div>
       </div>
 
-      {/* Sticky footer */}
-      <StickyFooter
-        mainDish={mainDish}
-        dessertDish={dessertDish}
-        onConfirm={handleConfirm}
-        loading={confirming}
-        canEdit={canEdit}
-      />
-
       {/* Order success modal */}
-      {showSuccessModal && confirmedSnapshot && (
+      {showSuccessModal && confirmedDish && (
         <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowSuccessModal(false)} />
           <div className="relative bg-surface rounded-t-3xl md:rounded-3xl w-full max-w-lg px-6 pt-8 pb-10">
@@ -582,31 +448,16 @@ export function MenuClient({
 
             <h2 className="text-xl font-bold text-cream text-center mb-1">¡Pedido confirmado!</h2>
             <p className="text-cream/50 text-sm text-center mb-6 capitalize">
-              {weekDays.find((d) => toLocalISO(d) === confirmedSnapshot.date)
+              {weekDays.find((d) => toLocalISO(d) === confirmedDish.date)
                 ?.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })
-                ?? confirmedSnapshot.date}
+                ?? confirmedDish.date}
             </p>
 
-            <div className="bg-carbon rounded-2xl p-4 mb-6 flex flex-col gap-3">
-              {confirmedSnapshot.main && (
-                <div className="flex items-center gap-3">
-                  <div>
-                    <p className="text-xs text-cream/40 mb-0.5">Principal</p>
-                    <p className="text-sm font-medium text-cream">{confirmedSnapshot.main.name}</p>
-                  </div>
-                </div>
-              )}
-              {confirmedSnapshot.main && confirmedSnapshot.dessert && (
-                <div className="border-t border-cream/10" />
-              )}
-              {confirmedSnapshot.dessert && (
-                <div className="flex items-center gap-3">
-                  <div>
-                    <p className="text-xs text-cream/40 mb-0.5">Postre</p>
-                    <p className="text-sm font-medium text-cream">{confirmedSnapshot.dessert.name}</p>
-                  </div>
-                </div>
-              )}
+            <div className="bg-carbon rounded-2xl p-4 mb-6">
+              <p className="text-xs text-cream/40 mb-1">
+                {confirmedDish.dish.category === 'MAIN' ? 'Principal' : 'Postre'}
+              </p>
+              <p className="text-sm font-medium text-cream">{confirmedDish.dish.name}</p>
             </div>
 
             <button
@@ -622,14 +473,10 @@ export function MenuClient({
       {/* Detail bottom sheet */}
       <DetailBottomSheet
         dish={detailMenu?.dish ?? null}
-        isSelected={
-          detailMenu?.id === selectedMainId || detailMenu?.id === selectedDessertId
-        }
-        onSelect={() => {
-          if (!detailMenu) return
-          if (detailMenu.dish.category === 'MAIN') selectMain(detailMenu.id)
-          else selectDessert(detailMenu.id)
-        }}
+        isOrdered={detailMenu ? orderedMenuIds.includes(detailMenu.id) : false}
+        canOrder={canEdit}
+        loading={detailMenu ? confirmingId === detailMenu.id : false}
+        onConfirm={handleConfirm}
         onClose={() => setDetailMenu(null)}
       />
     </div>
