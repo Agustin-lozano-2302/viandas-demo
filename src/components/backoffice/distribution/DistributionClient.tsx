@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { packOrder, unpackOrder } from '@/app/backoffice/(admin)/distribution/actions'
+import { packOrder } from '@/app/backoffice/(admin)/distribution/actions'
 
 interface OrderRow {
   id: string
@@ -75,17 +75,16 @@ function formatPackedTime(iso: string): string {
 export function DistributionClient({ date, groups: initial }: Props) {
   const [groups, setGroups] = useState(initial)
   const [loadingIds, setLoadingIds] = useState<Set<string>>(new Set())
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
   const allEmployeeGroups = groups.flatMap((g) => groupByEmployee(g.orders))
   const totalEmployees = allEmployeeGroups.length
   const totalPackedEmployees = allEmployeeGroups.filter((eg) => eg.orders.every((o) => o.packed_at)).length
 
-  async function toggleEmployee(empOrders: OrderRow[]) {
-    const allPacked = empOrders.every((o) => !!o.packed_at)
+  async function packEmployee(empOrders: OrderRow[]) {
     const now = new Date().toISOString()
     const ids = empOrders.map((o) => o.id)
 
-    // Mark as loading
     setLoadingIds((prev) => new Set([...prev, ...ids]))
 
     // Optimistic update
@@ -93,23 +92,25 @@ export function DistributionClient({ date, groups: initial }: Props) {
       prev.map((g) => ({
         ...g,
         orders: g.orders.map((o) =>
-          ids.includes(o.id) ? { ...o, packed_at: allPacked ? null : now } : o
+          ids.includes(o.id) ? { ...o, packed_at: now } : o
         ),
       }))
     )
 
     try {
-      await Promise.all(ids.map((id) => (allPacked ? unpackOrder(id) : packOrder(id))))
-    } catch {
+      await Promise.all(ids.map((id) => packOrder(id)))
+    } catch (err) {
       // Revert on error
       setGroups((prev) =>
         prev.map((g) => ({
           ...g,
           orders: g.orders.map((o) =>
-            ids.includes(o.id) ? { ...o, packed_at: allPacked ? now : null } : o
+            ids.includes(o.id) ? { ...o, packed_at: null } : o
           ),
         }))
       )
+      setErrorMsg(err instanceof Error ? err.message : 'Error al embolsar el pedido')
+      setTimeout(() => setErrorMsg(null), 4000)
     } finally {
       setLoadingIds((prev) => {
         const next = new Set(prev)
@@ -121,6 +122,13 @@ export function DistributionClient({ date, groups: initial }: Props) {
 
   return (
     <div>
+      {/* Error toast */}
+      {errorMsg && (
+        <div className="fixed top-4 right-4 z-50 bg-terracota text-white text-sm px-4 py-3 rounded-xl shadow-lg">
+          {errorMsg}
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
@@ -224,7 +232,7 @@ export function DistributionClient({ date, groups: initial }: Props) {
                               ))}
                             </div>
                             <button
-                              onClick={() => toggleEmployee(eg.orders)}
+                              onClick={() => packEmployee(eg.orders)}
                               disabled={isLoading}
                               className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium border bg-carbon border-cream/20 text-cream/50 hover:border-cream/40 hover:text-cream transition-colors disabled:opacity-50"
                             >
@@ -285,16 +293,12 @@ export function DistributionClient({ date, groups: initial }: Props) {
                                 </div>
                               ))}
                             </div>
-                            <button
-                              onClick={() => toggleEmployee(eg.orders)}
-                              disabled={isLoading}
-                              className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border bg-teal border-teal text-carbon hover:bg-teal/80 transition-colors disabled:opacity-50"
-                            >
+                            <div className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border bg-teal/10 border-teal/30 text-teal cursor-default">
                               <svg viewBox="0 0 16 16" fill="currentColor" className="w-3.5 h-3.5">
                                 <path fillRule="evenodd" d="M12.416 3.376a.75.75 0 0 1 .208 1.04l-5 7.5a.75.75 0 0 1-1.154.114l-3-3a.75.75 0 0 1 1.06-1.06l2.353 2.353 4.493-6.74a.75.75 0 0 1 1.04-.207Z" clipRule="evenodd" />
                               </svg>
                               Embolsado
-                            </button>
+                            </div>
                           </div>
                         )
                       })}
