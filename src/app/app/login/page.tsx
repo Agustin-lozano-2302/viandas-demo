@@ -36,9 +36,17 @@ export default function EmployeeLoginPage() {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-6 bg-carbon">
+      <div className='absolute right-0 bottom-0 flex justify-center items-center'>
+      <p className='text-cream/30 text-xs uppercase tracking-widest mt-1'>By</p>
+        <img src="/dc-new-large.svg" alt="DC Smart" className="h-32 w-auto " />
+      </div>
+        
       {/* Brand header */}
       <div className="text-center mb-8">
-        <img src="/logo.svg" alt="Viandas Corp" className="w-24 h-24 mx-auto mb-4" />
+        {/* Logos side by side */}
+        <div className="flex items-center justify-center gap-4 mb-4">
+          <img src="/logo.svg" alt="Viandas Corp" className="w-20 h-20" />        
+        </div>
         <h1 className="font-serif text-3xl font-bold text-cream leading-tight">
           viandas <span className="text-teal">corp</span>
         </h1>

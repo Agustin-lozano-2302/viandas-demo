@@ -70,10 +70,11 @@ function WeekSelector({
   onSelect: (iso: string) => void
 }) {
   const todayISO = toLocalISO(new Date())
+  const futureDays = days.filter((d) => toLocalISO(d) >= todayISO)
 
   return (
     <div className="flex gap-2 overflow-x-auto pb-1 px-4 scrollbar-none">
-      {days.map((day) => {
+      {futureDays.map((day) => {
         const iso = toLocalISO(day)
         const isSelected = iso === selectedDate
         const isToday = iso === todayISO
@@ -81,7 +82,6 @@ function WeekSelector({
         const config = logisticsConfig.find((c) => c.day_of_week === dow)
         const operative = config?.is_operational ?? false
         const hasOrder = orderedDates.includes(iso)
-        const isPast = iso < todayISO
 
         return (
           <button
@@ -90,8 +90,6 @@ function WeekSelector({
             className={`flex flex-col items-center gap-1 px-3 py-2.5 rounded-2xl shrink-0 min-w-[3.5rem] transition-colors ${
               isSelected
                 ? 'bg-teal text-carbon'
-                : isPast
-                ? 'text-cream/30'
                 : !operative
                 ? 'text-cream/20'
                 : isToday
@@ -103,7 +101,6 @@ function WeekSelector({
             <span className={`text-lg font-bold leading-none ${isSelected ? 'text-carbon' : ''}`}>
               {day.getDate()}
             </span>
-            {/* order dot */}
             <span
               className={`w-1.5 h-1.5 rounded-full transition-colors ${
                 hasOrder
@@ -116,6 +113,26 @@ function WeekSelector({
           </button>
         )
       })}
+    </div>
+  )
+}
+
+function NutritionalInfo({ dish }: { dish: Dish }) {
+  if (!dish.kcal && !dish.protein_g && !dish.carbs_g && !dish.fat_g) return null
+  return (
+    <div className="flex flex-col gap-1 text-right shrink-0">
+      {dish.kcal && (
+        <span className="text-[10px] font-semibold text-teal/80">{dish.kcal} kcal</span>
+      )}
+      {dish.protein_g && (
+        <span className="text-[10px] text-cream/40">P: {dish.protein_g}g</span>
+      )}
+      {dish.carbs_g && (
+        <span className="text-[10px] text-cream/40">H: {dish.carbs_g}g</span>
+      )}
+      {dish.fat_g && (
+        <span className="text-[10px] text-cream/40">G: {dish.fat_g}g</span>
+      )}
     </div>
   )
 }
@@ -154,19 +171,16 @@ function DishCard({
       )}
 
       {/* Photo */}
-      <div className="aspect-[4/3] bg-carbon overflow-hidden">
-        {dish.photo_url ? (
-          <img src={dish.photo_url} alt={dish.name} className="w-full h-full object-cover" />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-cream/15 text-xs">Sin foto</div>
-        )}
+      <div className="aspect-4/3 bg-carbon overflow-hidden">
+          <img src={dish.photo_url  || ""} alt={dish.name} className="w-full h-full object-cover" />
+   
       </div>
 
       {/* Info */}
       <div className="p-3 flex flex-col gap-2 bg-surface flex-1">
-        <div className="flex items-start justify-between gap-1">
+        <div className="flex items-start justify-between gap-2">
           <h3 className="text-sm font-semibold text-cream leading-tight">{dish.name}</h3>
-          <span className="text-sm font-bold text-cream shrink-0">${Number(dish.price).toFixed(0)}</span>
+          <img src="/logo.svg" alt="Viandas Corp" className="w-7 h-7 shrink-0" />
         </div>
 
         {dish.allergen_tags.length > 0 && (
@@ -182,12 +196,91 @@ function DishCard({
           </div>
         )}
 
+        <div className="flex items-end justify-between mt-auto pt-1">
+          <button
+            onClick={(e) => { e.stopPropagation(); onDetail() }}
+            className="text-xs text-teal/80 hover:text-teal text-left transition-colors"
+          >
+            Ver detalle →
+          </button>
+          {/* Nutritional info on desktop */}
+          <div className="hidden sm:block">
+            <NutritionalInfo dish={dish} />
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function DishCardDesktop({
+  menu,
+  selected,
+  onSelect,
+  onDetail,
+  disabled,
+}: {
+  menu: DailyMenu & { dish: Dish }
+  selected: boolean
+  onSelect: () => void
+  onDetail: () => void
+  disabled: boolean
+}) {
+  const dish = menu.dish
+
+  return (
+    <div
+      onClick={disabled ? undefined : onSelect}
+      className={`relative rounded-2xl overflow-hidden border-2 transition-all cursor-pointer flex gap-0 ${
+        selected
+          ? 'border-teal shadow-lg shadow-teal/20'
+          : 'border-cream/10 hover:border-cream/25'
+      } ${disabled ? 'opacity-60 cursor-default' : ''}`}
+    >
+      {selected && (
+        <div className="absolute top-2.5 right-2.5 z-10 w-6 h-6 bg-teal rounded-full flex items-center justify-center shadow">
+          <svg viewBox="0 0 16 16" fill="currentColor" className="w-3.5 h-3.5 text-carbon">
+            <path fillRule="evenodd" d="M12.416 3.376a.75.75 0 0 1 .208 1.04l-5 7.5a.75.75 0 0 1-1.154.114l-3-3a.75.75 0 0 1 1.06-1.06l2.353 2.353 4.493-6.74a.75.75 0 0 1 1.04-.207Z" />
+          </svg>
+        </div>
+      )}
+
+      {/* Photo */}
+      <div className="w-28 shrink-0 bg-carbon overflow-hidden">
+          <img src={dish.photo_url || ""} alt={dish.name} className="w-full h-full object-cover" />
+      </div>
+
+      {/* Info */}
+      <div className="flex-1 p-3 bg-surface flex flex-col gap-1.5">
+        <h3 className="text-sm font-semibold text-cream leading-tight pr-8">{dish.name}</h3>
+        {dish.allergen_tags.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {dish.allergen_tags.slice(0, 3).map((t) => (
+              <span key={t} className="text-xs px-1.5 py-0.5 rounded-full bg-terracota/15 text-terracota">
+                {t}
+              </span>
+            ))}
+          </div>
+        )}
         <button
           onClick={(e) => { e.stopPropagation(); onDetail() }}
-          className="text-xs text-teal/80 hover:text-teal text-left transition-colors mt-auto pt-1"
+          className="text-xs text-teal/80 hover:text-teal text-left transition-colors mt-auto"
         >
           Ver detalle →
         </button>
+      </div>
+
+      {/* Nutritional sidebar */}
+      <div className="shrink-0 w-20 bg-carbon/40 border-l border-cream/10 flex flex-col items-center justify-center gap-1 px-2 py-3">
+      
+          <>
+            <span className="text-xs font-bold text-teal">{dish.kcal}</span>
+            <span className="text-[9px] text-cream/40 uppercase tracking-wide">kcal</span>
+          </>
+      
+        {dish.protein_g && <span className="text-[9px] text-cream/40">P {dish.protein_g}g</span>}
+        {dish.carbs_g && <span className="text-[9px] text-cream/40">H {dish.carbs_g}g</span>}
+        {dish.fat_g && <span className="text-[9px] text-cream/40">G {dish.fat_g}g</span>}
       </div>
     </div>
   )
@@ -209,7 +302,6 @@ function StickyFooter({
   if (!mainDish && !dessertDish) return null
   if (!canEdit) return null
 
-  const total = (mainDish?.price ?? 0) + (dessertDish?.price ?? 0)
   const summary = [
     mainDish ? '1 Principal' : null,
     dessertDish ? '1 Postre' : null,
@@ -218,11 +310,11 @@ function StickyFooter({
     .join(' + ')
 
   return (
-    <div className="fixed inset-x-0 bottom-16 z-30 px-4 pb-3">
+    <div className="fixed inset-x-0 bottom-16 z-30 px-4 pb-3 md:bottom-4 md:max-w-xl md:mx-auto md:left-0 md:right-0">
       <div className="bg-surface border border-cream/10 rounded-2xl p-4 shadow-2xl flex items-center gap-4">
         <div className="flex-1 min-w-0">
           <p className="text-xs text-cream/50">{summary}</p>
-          <p className="text-lg font-bold text-cream">${Number(total).toFixed(2)}</p>
+          <p className="text-sm text-cream/70">Confirmá tu pedido</p>
         </div>
         <button
           onClick={onConfirm}
@@ -259,6 +351,9 @@ export function MenuClient({
   const [showSuccessModal, setShowSuccessModal] = useState(false)
   const [confirmedSnapshot, setConfirmedSnapshot] = useState<{ main: Dish | null; dessert: Dish | null; date: string } | null>(null)
 
+  // One order per day: track if the current day already has orders
+  const [hasExistingOrder, setHasExistingOrder] = useState(initialOrderedMenuIds.length > 0)
+
   // Selection state — pre-filled from existing orders
   const initialMain = initialMenus.find(
     (m) => initialOrderedMenuIds.includes(m.id) && m.dish.category === 'MAIN'
@@ -271,7 +366,8 @@ export function MenuClient({
   const [selectedDessertId, setSelectedDessertId] = useState<string | null>(initialDessert)
 
   const supabase = createClient()
-  const canEdit = isEditable(selectedDate, logisticsConfig)
+  // canEdit: must be within time window AND not have already ordered
+  const canEdit = isEditable(selectedDate, logisticsConfig) && !hasExistingOrder
 
   const handleDayChange = useCallback(async (date: string) => {
     if (date === selectedDate) return
@@ -290,6 +386,7 @@ export function MenuClient({
     const orderedIds = (newOrders ?? []).map((o: { daily_menu_id: string }) => o.daily_menu_id)
 
     setMenus(menus)
+    setHasExistingOrder(orderedIds.length > 0)
     setSelectedMainId(menus.find((m) => orderedIds.includes(m.id) && m.dish.category === 'MAIN')?.id ?? null)
     setSelectedDessertId(menus.find((m) => orderedIds.includes(m.id) && m.dish.category === 'DESSERT')?.id ?? null)
     setLoading(false)
@@ -297,11 +394,13 @@ export function MenuClient({
   }, [selectedDate, employeeId])
 
   function selectMain(menuId: string) {
+    if (hasExistingOrder) return
     setSelectedMainId((prev) => (prev === menuId ? null : menuId))
     setConfirmed(false)
   }
 
   function selectDessert(menuId: string) {
+    if (hasExistingOrder) return
     setSelectedDessertId((prev) => (prev === menuId ? null : menuId))
     setConfirmed(false)
   }
@@ -316,6 +415,7 @@ export function MenuClient({
           ? [...new Set([...prev, selectedDate])]
           : prev.filter((d) => d !== selectedDate)
       )
+      setHasExistingOrder(true)
       setConfirmed(true)
       setConfirmedSnapshot(snapshot)
       setShowSuccessModal(true)
@@ -342,86 +442,120 @@ export function MenuClient({
   return (
     <div className="min-h-screen bg-carbon flex flex-col">
       {/* Header */}
-      <header className="bg-surface px-4 pt-14 pb-5 border-b border-cream/10 shrink-0">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <img src="/logo.svg" alt="Viandas Corp" className="w-8 h-8" />
-            <span className="font-serif text-base font-bold text-cream">viandas <span className="text-teal">corp</span></span>
+      <header className="bg-surface px-4 pt-14 pb-5 border-b border-cream/10 shrink-0 md:pt-8">
+        <div className="max-w-3xl mx-auto">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <img src="/logo.svg" alt="Viandas Corp" className="w-8 h-8" />
+              <span className="font-serif text-base font-bold text-cream">viandas <span className="text-teal">corp</span></span>
+            </div>
           </div>
+          <p className="text-cream/50 text-sm">{greeting},</p>
+          <h1 className="text-2xl font-bold text-cream leading-tight">{fullName.split(' ')[0]}</h1>
+          <p className="text-xs text-cream/30 mt-0.5">{companyName}</p>
         </div>
-        <p className="text-cream/50 text-sm">{greeting},</p>
-        <h1 className="text-2xl font-bold text-cream leading-tight">{fullName.split(' ')[0]}</h1>
-        <p className="text-xs text-cream/30 mt-0.5">{companyName}</p>
       </header>
 
       {/* Week selector */}
       <div className="bg-surface py-3 border-b border-cream/10 shrink-0">
-        <WeekSelector
-          days={weekDays}
-          selectedDate={selectedDate}
-          orderedDates={weekOrderDates}
-          logisticsConfig={logisticsConfig}
-          onSelect={handleDayChange}
-        />
+        <div className="max-w-3xl mx-auto">
+          <WeekSelector
+            days={weekDays}
+            selectedDate={selectedDate}
+            orderedDates={weekOrderDates}
+            logisticsConfig={logisticsConfig}
+            onSelect={handleDayChange}
+          />
+        </div>
       </div>
 
       {/* Day label */}
-      <div className="px-4 pt-5 pb-2 shrink-0">
+      <div className="px-4 pt-5 pb-2 shrink-0 max-w-3xl mx-auto w-full">
         <p className="text-sm text-cream/50 capitalize">{dayLabel}</p>
         {confirmed && (
           <p className="text-xs text-teal mt-0.5">✓ Pedido confirmado</p>
         )}
-        {!canEdit && !loading && menus.length > 0 && (
+        {hasExistingOrder && !confirmed && (
+          <p className="text-xs text-teal mt-0.5">✓ Ya tenés un pedido para este día</p>
+        )}
+        {!canEdit && !loading && !hasExistingOrder && menus.length > 0 && (
           <p className="text-xs text-terracota mt-0.5">El horario de corte ya pasó — pedido no modificable</p>
         )}
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto pb-40">
-        {loading ? (
-          <>
-            <SkeletonSection />
-            <SkeletonSection />
-          </>
-        ) : menus.length === 0 ? (
-          <EmptyState />
-        ) : (
-          <>
-            {mainMenus.length > 0 && (
-              <Section title="Platos Principales">
-                <div className="grid grid-cols-2 gap-3">
-                  {mainMenus.map((menu) => (
-                    <DishCard
-                      key={menu.id}
-                      menu={menu}
-                      selected={selectedMainId === menu.id}
-                      onSelect={() => selectMain(menu.id)}
-                      onDetail={() => setDetailMenu(menu)}
-                      disabled={!canEdit}
-                    />
-                  ))}
-                </div>
-              </Section>
-            )}
+      <div className="flex-1 overflow-y-auto pb-40 md:pb-24">
+        <div className="max-w-3xl mx-auto">
+          {loading ? (
+            <>
+              <SkeletonSection />
+              <SkeletonSection />
+            </>
+          ) : menus.length === 0 ? (
+            <EmptyState />
+          ) : (
+            <>
+              {mainMenus.length > 0 && (
+                <Section title="Platos Principales">
+                  {/* Mobile: 2-col grid; Desktop: list with nutritional sidebar */}
+                  <div className="grid grid-cols-2 gap-3 md:hidden">
+                    {mainMenus.map((menu) => (
+                      <DishCard
+                        key={menu.id}
+                        menu={menu}
+                        selected={selectedMainId === menu.id}
+                        onSelect={() => selectMain(menu.id)}
+                        onDetail={() => setDetailMenu(menu)}
+                        disabled={!canEdit}
+                      />
+                    ))}
+                  </div>
+                  <div className="hidden md:flex flex-col gap-3">
+                    {mainMenus.map((menu) => (
+                      <DishCardDesktop
+                        key={menu.id}
+                        menu={menu}
+                        selected={selectedMainId === menu.id}
+                        onSelect={() => selectMain(menu.id)}
+                        onDetail={() => setDetailMenu(menu)}
+                        disabled={!canEdit}
+                      />
+                    ))}
+                  </div>
+                </Section>
+              )}
 
-            {dessertMenus.length > 0 && (
-              <Section title="Postres">
-                <div className="grid grid-cols-2 gap-3">
-                  {dessertMenus.map((menu) => (
-                    <DishCard
-                      key={menu.id}
-                      menu={menu}
-                      selected={selectedDessertId === menu.id}
-                      onSelect={() => selectDessert(menu.id)}
-                      onDetail={() => setDetailMenu(menu)}
-                      disabled={!canEdit}
-                    />
-                  ))}
-                </div>
-              </Section>
-            )}
-          </>
-        )}
+              {dessertMenus.length > 0 && (
+                <Section title="Postres">
+                  <div className="grid grid-cols-2 gap-3 md:hidden">
+                    {dessertMenus.map((menu) => (
+                      <DishCard
+                        key={menu.id}
+                        menu={menu}
+                        selected={selectedDessertId === menu.id}
+                        onSelect={() => selectDessert(menu.id)}
+                        onDetail={() => setDetailMenu(menu)}
+                        disabled={!canEdit}
+                      />
+                    ))}
+                  </div>
+                  <div className="hidden md:flex flex-col gap-3">
+                    {dessertMenus.map((menu) => (
+                      <DishCardDesktop
+                        key={menu.id}
+                        menu={menu}
+                        selected={selectedDessertId === menu.id}
+                        onSelect={() => selectDessert(menu.id)}
+                        onDetail={() => setDetailMenu(menu)}
+                        disabled={!canEdit}
+                      />
+                    ))}
+                  </div>
+                </Section>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
       {/* Sticky footer */}
@@ -435,10 +569,9 @@ export function MenuClient({
 
       {/* Order success modal */}
       {showSuccessModal && confirmedSnapshot && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center">
+        <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowSuccessModal(false)} />
-          <div className="relative bg-surface rounded-t-3xl w-full max-w-lg px-6 pt-8 pb-10">
-            {/* Checkmark */}
+          <div className="relative bg-surface rounded-t-3xl md:rounded-3xl w-full max-w-lg px-6 pt-8 pb-10">
             <div className="flex justify-center mb-5">
               <div className="w-20 h-20 bg-teal/15 rounded-full flex items-center justify-center">
                 <svg viewBox="0 0 24 24" fill="none" className="w-10 h-10 text-teal">
@@ -454,36 +587,26 @@ export function MenuClient({
                 ?? confirmedSnapshot.date}
             </p>
 
-            {/* Items */}
             <div className="bg-carbon rounded-2xl p-4 mb-6 flex flex-col gap-3">
               {confirmedSnapshot.main && (
-                <div className="flex justify-between items-center">
+                <div className="flex items-center gap-3">
                   <div>
                     <p className="text-xs text-cream/40 mb-0.5">Principal</p>
                     <p className="text-sm font-medium text-cream">{confirmedSnapshot.main.name}</p>
                   </div>
-                  <p className="text-sm font-bold text-cream">${Number(confirmedSnapshot.main.price).toFixed(0)}</p>
                 </div>
               )}
               {confirmedSnapshot.main && confirmedSnapshot.dessert && (
                 <div className="border-t border-cream/10" />
               )}
               {confirmedSnapshot.dessert && (
-                <div className="flex justify-between items-center">
+                <div className="flex items-center gap-3">
                   <div>
                     <p className="text-xs text-cream/40 mb-0.5">Postre</p>
                     <p className="text-sm font-medium text-cream">{confirmedSnapshot.dessert.name}</p>
                   </div>
-                  <p className="text-sm font-bold text-cream">${Number(confirmedSnapshot.dessert.price).toFixed(0)}</p>
                 </div>
               )}
-              <div className="border-t border-cream/10" />
-              <div className="flex justify-between items-center">
-                <p className="text-sm font-semibold text-cream">Total</p>
-                <p className="text-sm font-bold text-teal">
-                  ${((confirmedSnapshot.main?.price ?? 0) + (confirmedSnapshot.dessert?.price ?? 0)).toFixed(2)}
-                </p>
-              </div>
             </div>
 
             <button

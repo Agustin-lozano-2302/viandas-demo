@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState } from 'react'
 import { packOrder, unpackOrder } from '@/app/backoffice/(admin)/distribution/actions'
 
 interface OrderRow {
@@ -45,19 +45,50 @@ function groupByEmployee(orders: OrderRow[]): EmployeeGroup[] {
   )
 }
 
+function downloadCSV(date: string, groups: GroupedCompany[]) {
+  const rows: string[][] = [['Empresa', 'Empleado', 'Plato', 'Categoría', 'Embolsado']]
+  for (const g of groups) {
+    for (const o of g.orders) {
+      rows.push([
+        g.company_name,
+        o.employee?.full_name ?? '—',
+        o.dish?.name ?? o.dish_name ?? '—',
+        o.dish?.category === 'MAIN' ? 'Principal' : 'Postre',
+        o.packed_at ? 'Sí' : 'No',
+      ])
+    }
+  }
+  const csv = rows.map((r) => r.map((c) => `"${c}"`).join(',')).join('\n')
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `distribucion-${date}.csv`
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+function formatPackedTime(iso: string): string {
+  return new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+}
+
 export function DistributionClient({ date, groups: initial }: Props) {
   const [groups, setGroups] = useState(initial)
-  const [isPending, startTransition] = useTransition()
+  const [loadingIds, setLoadingIds] = useState<Set<string>>(new Set())
 
   const allEmployeeGroups = groups.flatMap((g) => groupByEmployee(g.orders))
   const totalEmployees = allEmployeeGroups.length
   const totalPackedEmployees = allEmployeeGroups.filter((eg) => eg.orders.every((o) => o.packed_at)).length
 
-  function toggleEmployee(empOrders: OrderRow[]) {
+  async function toggleEmployee(empOrders: OrderRow[]) {
     const allPacked = empOrders.every((o) => !!o.packed_at)
     const now = new Date().toISOString()
     const ids = empOrders.map((o) => o.id)
 
+    // Mark as loading
+    setLoadingIds((prev) => new Set([...prev, ...ids]))
+
+    // Optimistic update
     setGroups((prev) =>
       prev.map((g) => ({
         ...g,
@@ -67,20 +98,25 @@ export function DistributionClient({ date, groups: initial }: Props) {
       }))
     )
 
-    startTransition(async () => {
-      try {
-        await Promise.all(ids.map((id) => (allPacked ? unpackOrder(id) : packOrder(id))))
-      } catch {
-        setGroups((prev) =>
-          prev.map((g) => ({
-            ...g,
-            orders: g.orders.map((o) =>
-              ids.includes(o.id) ? { ...o, packed_at: allPacked ? 'revert' : null } : o
-            ),
-          }))
-        )
-      }
-    })
+    try {
+      await Promise.all(ids.map((id) => (allPacked ? unpackOrder(id) : packOrder(id))))
+    } catch {
+      // Revert on error
+      setGroups((prev) =>
+        prev.map((g) => ({
+          ...g,
+          orders: g.orders.map((o) =>
+            ids.includes(o.id) ? { ...o, packed_at: allPacked ? now : null } : o
+          ),
+        }))
+      )
+    } finally {
+      setLoadingIds((prev) => {
+        const next = new Set(prev)
+        ids.forEach((id) => next.delete(id))
+        return next
+      })
+    }
   }
 
   return (
@@ -91,7 +127,16 @@ export function DistributionClient({ date, groups: initial }: Props) {
           <h1 className="text-xl font-bold text-cream">Reporte de Distribución</h1>
           <p className="text-sm text-cream/50">{date}</p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => downloadCSV(date, groups)}
+            className="flex items-center gap-2 px-4 py-2 border border-cream/20 text-cream/70 text-sm rounded-lg hover:border-teal/50 hover:text-teal transition-colors"
+          >
+            <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
+              <path fillRule="evenodd" d="M10 3a1 1 0 011 1v7.586l2.293-2.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 111.414-1.414L9 11.586V4a1 1 0 011-1zm-7 13a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clipRule="evenodd" />
+            </svg>
+            Descargar CSV
+          </button>
           <div className="bg-surface border border-cream/10 rounded-xl px-5 py-3 text-center">
             <p className="text-xs text-cream/40">Embolsados</p>
             <p className="text-2xl font-bold text-teal">{totalPackedEmployees}</p>
@@ -103,22 +148,6 @@ export function DistributionClient({ date, groups: initial }: Props) {
         </div>
       </div>
 
-      {/* Progress bar */}
-      {totalEmployees > 0 && (
-        <div className="mb-6">
-          <div className="flex justify-between text-xs text-cream/40 mb-1">
-            <span>Progreso de embolsado</span>
-            <span>{Math.round((totalPackedEmployees / totalEmployees) * 100)}%</span>
-          </div>
-          <div className="h-2 bg-surface rounded-full overflow-hidden border border-cream/10">
-            <div
-              className="h-full bg-teal transition-all duration-300 rounded-full"
-              style={{ width: `${(totalPackedEmployees / totalEmployees) * 100}%` }}
-            />
-          </div>
-        </div>
-      )}
-
       {groups.length === 0 ? (
         <div className="bg-surface border border-cream/10 rounded-xl py-16 text-center text-cream/30">
           Sin pedidos para esta fecha.
@@ -127,8 +156,9 @@ export function DistributionClient({ date, groups: initial }: Props) {
         <div className="flex flex-col gap-4">
           {groups.map((group) => {
             const employeeGroups = groupByEmployee(group.orders)
-            const packedCount = employeeGroups.filter((eg) => eg.orders.every((o) => o.packed_at)).length
-            const allPacked = packedCount === employeeGroups.length
+            const pending = employeeGroups.filter((eg) => !eg.orders.every((o) => o.packed_at))
+            const packed = employeeGroups.filter((eg) => eg.orders.every((o) => o.packed_at))
+            const allPacked = pending.length === 0
 
             return (
               <div
@@ -147,87 +177,130 @@ export function DistributionClient({ date, groups: initial }: Props) {
                     </span>
                   </div>
                   <span className={`text-sm font-medium ${allPacked ? 'text-teal' : 'text-cream/50'}`}>
-                    {packedCount}/{employeeGroups.length} embolsados
+                    {packed.length}/{employeeGroups.length} embolsados
                   </span>
                 </div>
 
-                {/* Column headers */}
-                <div className="grid grid-cols-[5rem_1fr_1fr_auto] gap-4 px-5 py-2 border-b border-cream/5 text-xs text-cream/30 uppercase tracking-wide">
-                  <span>DNI</span>
-                  <span>Nombre</span>
-                  <span>Pedido</span>
-                  <span />
-                </div>
+                {/* Pending employees */}
+                {pending.length > 0 && (
+                  <>
+                    <div className="grid grid-cols-[1fr_1fr_auto] gap-4 px-5 py-2 border-b border-cream/5 text-xs text-cream/30 uppercase tracking-wide">
+                      <span>Nombre</span>
+                      <span>Pedido</span>
+                      <span />
+                    </div>
+                    <div>
+                      {pending.map((eg, idx) => {
+                        const mains = eg.orders.filter((o) => o.dish?.category === 'MAIN')
+                        const desserts = eg.orders.filter((o) => o.dish?.category === 'DESSERT')
+                        const isLoading = eg.orders.some((o) => loadingIds.has(o.id))
 
-                {/* Employee rows */}
-                <div>
-                  {employeeGroups.map((eg, idx) => {
-                    const isPacked = eg.orders.every((o) => !!o.packed_at)
-                    const mains = eg.orders.filter((o) => o.dish?.category === 'MAIN')
-                    const desserts = eg.orders.filter((o) => o.dish?.category === 'DESSERT')
-
-                    return (
-                      <div
-                        key={eg.employeeId}
-                        className={`grid grid-cols-[5rem_1fr_1fr_auto] gap-4 items-center px-5 py-3.5 transition-colors ${
-                          idx !== employeeGroups.length - 1 ? 'border-b border-cream/5' : ''
-                        } ${isPacked ? 'bg-teal/5' : ''}`}
-                      >
-                        {/* DNI */}
-                        <code className="text-xs font-mono text-cream/40 truncate">
-                          {eg.employee?.dni}
-                        </code>
-
-                        {/* Name */}
-                        <span className={`text-sm font-medium truncate ${isPacked ? 'text-cream/40 line-through' : 'text-cream'}`}>
-                          {eg.employee?.full_name}
-                        </span>
-
-                        {/* Dishes */}
-                        <div className="flex flex-col gap-1 min-w-0">
-                          {mains.map((o) => (
-                            <div key={o.id} className="flex items-center gap-1.5 min-w-0">
-                              <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full bg-teal/15 text-teal font-medium">P</span>
-                              <span className={`text-xs truncate ${isPacked ? 'text-cream/40' : 'text-cream/80'}`}>
-                                {o.dish?.name ?? o.dish_name ?? '—'}
-                              </span>
+                        return (
+                          <div
+                            key={eg.employeeId}
+                            className={`grid grid-cols-[1fr_1fr_auto] gap-4 items-center px-5 py-3.5 transition-colors ${
+                              idx !== pending.length - 1 ? 'border-b border-cream/5' : ''
+                            }`}
+                          >
+                            <span className="text-sm font-medium truncate text-cream">
+                              {eg.employee?.full_name}
+                            </span>
+                            <div className="flex flex-col gap-1 min-w-0">
+                              {mains.map((o) => (
+                                <div key={o.id} className="flex items-center gap-1.5 min-w-0">
+                                  <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full bg-teal/15 text-teal font-medium">P</span>
+                                  <span className="text-xs truncate text-cream/80">
+                                    {o.dish?.name ?? o.dish_name ?? '—'}
+                                  </span>
+                                </div>
+                              ))}
+                              {desserts.map((o) => (
+                                <div key={o.id} className="flex items-center gap-1.5 min-w-0">
+                                  <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full bg-terracota/15 text-terracota font-medium">D</span>
+                                  <span className="text-xs truncate text-cream/80">
+                                    {o.dish?.name ?? o.dish_name ?? '—'}
+                                  </span>
+                                </div>
+                              ))}
                             </div>
-                          ))}
-                          {desserts.map((o) => (
-                            <div key={o.id} className="flex items-center gap-1.5 min-w-0">
-                              <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full bg-terracota/15 text-terracota font-medium">D</span>
-                              <span className={`text-xs truncate ${isPacked ? 'text-cream/40' : 'text-cream/80'}`}>
-                                {o.dish?.name ?? o.dish_name ?? '—'}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
+                            <button
+                              onClick={() => toggleEmployee(eg.orders)}
+                              disabled={isLoading}
+                              className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium border bg-carbon border-cream/20 text-cream/50 hover:border-cream/40 hover:text-cream transition-colors disabled:opacity-50"
+                            >
+                              {isLoading ? 'Guardando...' : 'Embolsar'}
+                            </button>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </>
+                )}
 
-                        {/* Pack button */}
-                        <button
-                          onClick={() => toggleEmployee(eg.orders)}
-                          disabled={isPending}
-                          className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                            isPacked
-                              ? 'bg-teal/20 border-teal/40 text-teal hover:bg-teal/10'
-                              : 'bg-carbon border-cream/20 text-cream/50 hover:border-cream/40 hover:text-cream'
-                          }`}
-                        >
-                          {isPacked ? (
-                            <>
+                {/* Packed employees */}
+                {packed.length > 0 && (
+                  <>
+                    <div className={`px-5 py-2 text-xs text-teal/60 uppercase tracking-wide font-medium bg-teal/5 ${pending.length > 0 ? 'border-t border-cream/10' : ''}`}>
+                      Embolsados
+                    </div>
+                    <div>
+                      {packed.map((eg, idx) => {
+                        const mains = eg.orders.filter((o) => o.dish?.category === 'MAIN')
+                        const desserts = eg.orders.filter((o) => o.dish?.category === 'DESSERT')
+                        const packedAt = eg.orders[0]?.packed_at
+                        const isLoading = eg.orders.some((o) => loadingIds.has(o.id))
+
+                        return (
+                          <div
+                            key={eg.employeeId}
+                            className={`grid grid-cols-[1fr_1fr_auto] gap-4 items-center px-5 py-3.5 bg-teal/5 transition-colors ${
+                              idx !== packed.length - 1 ? 'border-b border-cream/5' : ''
+                            }`}
+                          >
+                            <div className="flex flex-col min-w-0">
+                              <span className="text-sm font-medium truncate text-cream/40 line-through">
+                                {eg.employee?.full_name}
+                              </span>
+                              {packedAt && packedAt !== 'revert' && (
+                                <span className="text-[10px] text-cream/30">
+                                  {formatPackedTime(packedAt)}
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex flex-col gap-1 min-w-0">
+                              {mains.map((o) => (
+                                <div key={o.id} className="flex items-center gap-1.5 min-w-0">
+                                  <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full bg-teal/15 text-teal font-medium">P</span>
+                                  <span className="text-xs truncate text-cream/40">
+                                    {o.dish?.name ?? o.dish_name ?? '—'}
+                                  </span>
+                                </div>
+                              ))}
+                              {desserts.map((o) => (
+                                <div key={o.id} className="flex items-center gap-1.5 min-w-0">
+                                  <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full bg-terracota/15 text-terracota font-medium">D</span>
+                                  <span className="text-xs truncate text-cream/40">
+                                    {o.dish?.name ?? o.dish_name ?? '—'}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                            <button
+                              onClick={() => toggleEmployee(eg.orders)}
+                              disabled={isLoading}
+                              className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border bg-teal border-teal text-carbon hover:bg-teal/80 transition-colors disabled:opacity-50"
+                            >
                               <svg viewBox="0 0 16 16" fill="currentColor" className="w-3.5 h-3.5">
                                 <path fillRule="evenodd" d="M12.416 3.376a.75.75 0 0 1 .208 1.04l-5 7.5a.75.75 0 0 1-1.154.114l-3-3a.75.75 0 0 1 1.06-1.06l2.353 2.353 4.493-6.74a.75.75 0 0 1 1.04-.207Z" clipRule="evenodd" />
                               </svg>
                               Embolsado
-                            </>
-                          ) : (
-                            'Embolsar'
-                          )}
-                        </button>
-                      </div>
-                    )
-                  })}
-                </div>
+                            </button>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </>
+                )}
               </div>
             )
           })}

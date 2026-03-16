@@ -31,9 +31,16 @@ export default function BackofficeLoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-carbon">
+           <div className='absolute right-0 bottom-0 flex justify-center items-center'>
+      <p className='text-cream/30 text-xs uppercase tracking-widest mt-1'>By</p>
+        <img src="/dc-new-large.svg" alt="DC Smart" className="h-32 w-auto " />
+      </div>
       <div className="bg-surface rounded-2xl shadow-lg p-8 w-full max-w-sm border border-cream/10">
         <div className="text-center mb-6">
-          <img src="/logo.svg" alt="Viandas Corp" className="w-20 h-20 mx-auto mb-3" />
+          {/* Logos side by side */}
+          <div className="flex items-center justify-center gap-3 mb-3">
+            <img src="/logo.svg" alt="Viandas Corp" className="w-16 h-16" />
+          </div>
           <h1 className="font-serif text-2xl font-bold text-cream leading-tight">
             viandas <span className="text-teal">corp</span>
           </h1>

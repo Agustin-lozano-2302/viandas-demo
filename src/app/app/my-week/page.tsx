@@ -81,14 +81,6 @@ export default async function MyWeekPage() {
   const configs = (logisticsConfig ?? []) as LogisticsConfig[]
   const todayISO = toLocalISO(today)
 
-  // Weekly total
-  let weeklyTotal = 0
-  for (const dayOrders of ordersByDate.values()) {
-    for (const o of dayOrders) {
-      weeklyTotal += Number(o.dish_price ?? o.daily_menu?.dish?.price ?? 0)
-    }
-  }
-
   return (
     <div className="min-h-screen bg-carbon flex flex-col pb-20">
       {/* Header */}
@@ -101,14 +93,6 @@ export default async function MyWeekPage() {
         <h1 className="text-2xl font-bold text-cream">{employeeRow?.full_name?.split(' ')[0]}</h1>
       </header>
 
-      {/* Weekly summary */}
-      <div className="px-4 pt-5 pb-2">
-        <div className="bg-surface border border-cream/10 rounded-2xl px-5 py-4 flex items-center justify-between">
-          <p className="text-sm text-cream/50">Total semanal</p>
-          <p className="text-2xl font-bold text-teal">${weeklyTotal.toFixed(2)}</p>
-        </div>
-      </div>
-
       {/* Days list */}
       <div className="flex flex-col gap-3 px-4 py-4">
         {weekDays.map((day) => {
@@ -120,7 +104,6 @@ export default async function MyWeekPage() {
           const isToday = iso === todayISO
           const isPast = iso < todayISO
           const editable = isEditable(iso, configs)
-          const dayTotal = dayOrders.reduce((s, o) => s + Number(o.dish_price ?? o.daily_menu?.dish?.price ?? 0), 0)
 
           return (
             <div
@@ -144,9 +127,6 @@ export default async function MyWeekPage() {
                 </div>
 
                 <div className="flex items-center gap-3">
-                  {dayOrders.length > 0 && (
-                    <span className="text-sm font-bold text-cream">${dayTotal.toFixed(2)}</span>
-                  )}
                   {editable && (
                     <Link
                       href={`/app/menu?date=${iso}`}
@@ -175,7 +155,6 @@ export default async function MyWeekPage() {
                     {dayOrders.map((order) => {
                       const dish = order.daily_menu?.dish
                       const name = order.dish_name ?? dish?.name ?? '—'
-                      const price = order.dish_price ?? dish?.price ?? 0
                       const category = dish?.category
                       return (
                         <div key={order.id} className="flex items-center justify-between gap-3">
@@ -191,12 +170,9 @@ export default async function MyWeekPage() {
                             </span>
                             <span className="text-sm text-cream truncate">{name}</span>
                           </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            {order.packed_at && (
-                              <span className="text-xs text-teal/70">Embolsado</span>
-                            )}
-                            <span className="text-sm text-cream/70">${Number(price).toFixed(2)}</span>
-                          </div>
+                          {order.packed_at && (
+                            <span className="text-xs text-teal/70 shrink-0">Embolsado</span>
+                          )}
                         </div>
                       )
                     })}

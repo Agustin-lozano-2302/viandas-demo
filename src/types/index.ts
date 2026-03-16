@@ -1,5 +1,5 @@
 export type AdminRole = 'SUPER_ADMIN' | 'LOGISTICS' | 'KITCHEN'
-export type DishCategory = 'MAIN' | 'DESSERT' | 'SNACK' | 'BEVERAGE'
+export type DishCategory = 'MAIN' | 'DESSERT' | 'SNACK' | 'BEVERAGE' | (string & {})
 export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'DELIVERED' | 'CANCELLED'
 export type NotificationStatus = 'SENT' | 'DELIVERED' | 'READ' | 'FAILED'
 
@@ -25,6 +25,7 @@ export interface Employee {
   company_id: string
   dni: string
   full_name: string
+  email: string | null
   active: boolean
   created_at: string
 }

@@ -14,6 +14,9 @@ export async function registerEmployee(formData: FormData) {
   if (!dni || !fullName || !companyCode || !password) {
     throw new Error('Todos los campos son obligatorios.')
   }
+  if (dni.length < 6 || dni.length > 8) {
+    throw new Error('El DNI debe tener entre 6 y 8 dígitos.')
+  }
   if (password.length < 6) {
     throw new Error('La contraseña debe tener al menos 6 caracteres.')
   }

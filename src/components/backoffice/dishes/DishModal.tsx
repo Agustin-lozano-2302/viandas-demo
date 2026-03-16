@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { DonutChart } from './DonutChart'
 import { createDish, updateDish } from '@/app/backoffice/(admin)/dishes/actions'
-import type { Dish } from '@/types'
+import type { Dish, DishCategory } from '@/types'
 
 const ALLERGENS = [
   'Gluten', 'Lácteos', 'Huevo', 'Mariscos', 'Frutos secos',
@@ -21,7 +21,7 @@ type FormState = {
   description: string
   photo_url: string
   price: string
-  category: CategoryValue
+  category: DishCategory
   allergen_tags: string[]
   kcal: string
   protein_g: string
@@ -37,15 +37,16 @@ const CATEGORIES = [
   { value: 'DESSERT', label: 'Postre' },
   { value: 'SNACK', label: 'Snack' },
   { value: 'BEVERAGE', label: 'Bebida' },
-] as const
+]
 
-type CategoryValue = typeof CATEGORIES[number]['value']
+const PRESET_CATEGORY_VALUES = CATEGORIES.map((c) => c.value)
 
 export function DishModal({ dish, onClose }: DishModalProps) {
   const [isPending, startTransition] = useTransition()
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [customTagInput, setCustomTagInput] = useState('')
+  const [customCategoryInput, setCustomCategoryInput] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [form, setForm] = useState<FormState>({
@@ -214,6 +215,48 @@ export function DishModal({ dish, onClose }: DishModalProps) {
                     {label}
                   </button>
                 ))}
+                {/* Custom category chip */}
+                {!PRESET_CATEGORY_VALUES.includes(form.category) && (
+                  <span className="flex items-center gap-1 px-3 py-1 rounded-lg text-sm border bg-teal/20 border-teal text-teal">
+                    {form.category}
+                    <button
+                      type="button"
+                      onClick={() => set('category', 'MAIN')}
+                      className="hover:text-cream transition-colors leading-none"
+                    >
+                      ×
+                    </button>
+                  </span>
+                )}
+              </div>
+              {/* Custom category input */}
+              <div className="flex gap-2 mt-2">
+                <input
+                  type="text"
+                  value={customCategoryInput}
+                  onChange={(e) => setCustomCategoryInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      const val = customCategoryInput.trim().toUpperCase()
+                      if (val) set('category', val)
+                      setCustomCategoryInput('')
+                    }
+                  }}
+                  placeholder="Categoría personalizada..."
+                  className="flex-1 bg-carbon border border-cream/20 rounded-lg px-3 py-1.5 text-xs text-cream placeholder-cream/30 focus:outline-none focus:ring-2 focus:ring-teal"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const val = customCategoryInput.trim().toUpperCase()
+                    if (val) set('category', val)
+                    setCustomCategoryInput('')
+                  }}
+                  className="px-3 py-1.5 text-xs rounded-lg border border-cream/20 text-cream/60 hover:border-cream/40 hover:text-cream transition-colors"
+                >
+                  + Agregar
+                </button>
               </div>
             </div>
           </div>

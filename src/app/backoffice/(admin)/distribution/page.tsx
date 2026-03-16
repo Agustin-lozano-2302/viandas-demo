@@ -1,7 +1,7 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { DistributionClient } from '@/components/backoffice/distribution/DistributionClient'
 
-interface SearchParams { date?: string }
+interface SearchParams { date?: string; company_id?: string }
 
 export default async function DistributionPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams
@@ -10,20 +10,24 @@ export default async function DistributionPage({ searchParams }: { searchParams:
   const today = new Date()
   const todayISO = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
   const date = params.date ?? todayISO
+  const companyFilter = params.company_id ?? ''
 
-  const { data: orders } = await supabase
-    .from('orders')
-    .select(`
-      id, packed_at, dish_name, dish_price,
-      employee:employees(id, dni, full_name,
-        company:companies(id, name)
-      ),
-      daily_menu:daily_menus(
-        dish:dishes(id, name, category)
-      )
-    `)
-    .eq('date', date)
-    .order('created_at')
+  const [{ data: orders }, { data: companies }] = await Promise.all([
+    supabase
+      .from('orders')
+      .select(`
+        id, packed_at, dish_name, dish_price,
+        employee:employees(id, dni, full_name,
+          company:companies(id, name)
+        ),
+        daily_menu:daily_menus(
+          dish:dishes(id, name, category)
+        )
+      `)
+      .eq('date', date)
+      .order('created_at'),
+    supabase.from('companies').select('id, name').eq('active', true).order('name'),
+  ])
 
   type OrderRecord = {
     id: string; packed_at: string | null; dish_name: string | null; dish_price: number | null
@@ -40,8 +44,12 @@ export default async function DistributionPage({ searchParams }: { searchParams:
     dish_price: o.dish_price as number | null,
   }))
 
-  const companyMap = new Map<string, { company_id: string; company_name: string; orders: typeof rows }>()
-  for (const row of rows) {
+  const filteredRows = companyFilter
+    ? rows.filter((r) => r.employee?.company?.id === companyFilter)
+    : rows
+
+  const companyMap = new Map<string, { company_id: string; company_name: string; orders: typeof filteredRows }>()
+  for (const row of filteredRows) {
     const cid = row.employee?.company?.id ?? 'unknown'
     const cname = row.employee?.company?.name ?? 'Sin empresa'
     if (!companyMap.has(cid)) companyMap.set(cid, { company_id: cid, company_name: cname, orders: [] })
@@ -52,8 +60,8 @@ export default async function DistributionPage({ searchParams }: { searchParams:
 
   return (
     <div>
-      {/* Date filter */}
-      <form className="mb-6 flex items-end gap-3">
+      {/* Filters */}
+      <form className="mb-6 flex flex-wrap items-end gap-3">
         <div>
           <label className="block text-xs text-cream/50 mb-1">Fecha</label>
           <input
@@ -62,6 +70,19 @@ export default async function DistributionPage({ searchParams }: { searchParams:
             defaultValue={date}
             className="bg-surface border border-cream/20 rounded-lg px-3 py-2 text-sm text-cream focus:outline-none focus:ring-2 focus:ring-teal"
           />
+        </div>
+        <div>
+          <label className="block text-xs text-cream/50 mb-1">Empresa</label>
+          <select
+            name="company_id"
+            defaultValue={companyFilter}
+            className="bg-surface border border-cream/20 rounded-lg px-3 py-2 text-sm text-cream focus:outline-none focus:ring-2 focus:ring-teal"
+          >
+            <option value="">Todas</option>
+            {(companies ?? []).map((c: { id: string; name: string }) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
         </div>
         <button
           type="submit"

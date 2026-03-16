@@ -7,8 +7,8 @@
   --color-teal:      #00C6BD;
   --color-cream:     #F9F6F0;
 
-  --font-sans:    var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-serif:   var(--font-lora), Georgia, 'Times New Roman', serif;
+  --font-sans:    var(--font-open-sans), 'Open Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-serif:   var(--font-open-sans), 'Open Sans', ui-sans-serif, system-ui, sans-serif;
   --font-mono:    ui-monospace, monospace;
 }
 
@@ -21,9 +21,9 @@ body {
   background-color: #2D2D2D;
   color: #F9F6F0;
   color-scheme: dark;
-  font-family: var(--font-sans);
+  font-family: var(--font-open-sans), 'Open Sans', ui-sans-serif, system-ui, sans-serif;
 }
 
 h1, h2, h3, h4 {
-  font-family: var(--font-serif);
+  font-family: var(--font-open-sans), 'Open Sans', ui-sans-serif, system-ui, sans-serif;
 }

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
 const nav = [
@@ -70,22 +70,24 @@ const nav = [
       </svg>
     ),
   },
-  {
-    href: '/backoffice/notifications',
-    label: 'Notificaciones',
-    icon: (
-      <svg viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 shrink-0">
-        <path d="M2 5a2 2 0 012-2h7a2 2 0 012 2v4a2 2 0 01-2 2H9l-3 3v-3H4a2 2 0 01-2-2V5z" />
-        <path d="M15 7v2a4 4 0 01-4 4H9.828l-1.766 1.767c.28.149.599.233.938.233h2l3 3v-3h2a2 2 0 002-2V9a2 2 0 00-2-2h-1z" />
-      </svg>
-    ),
-  },
 ]
 
 export function Sidebar() {
   const pathname = usePathname()
   const router = useRouter()
   const [collapsed, setCollapsed] = useState(false)
+
+  // Auto-collapse on tablet (below lg = 1024px)
+  useEffect(() => {
+    function handleResize() {
+      if (window.innerWidth < 1024) {
+        setCollapsed(true)
+      }
+    }
+    handleResize()
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
 
   async function handleSignOut() {
     const supabase = createClient()
@@ -96,7 +98,7 @@ export function Sidebar() {
 
   return (
     <aside
-      className={`${collapsed ? 'w-[72px]' : 'w-60'} bg-surface flex flex-col h-screen sticky top-0 border-r border-cream/10 shrink-0 transition-all duration-200`}
+      className={`${collapsed ? 'w-18' : 'w-60'} bg-surface flex flex-col h-screen sticky top-0 border-r border-cream/10 shrink-0 transition-all duration-200`}
     >
       {/* Logo header */}
       <div className={`flex items-center border-b border-cream/10 ${collapsed ? 'justify-center py-5 px-2' : 'px-5 py-4'}`}>
@@ -133,7 +135,6 @@ export function Sidebar() {
 
       {/* Footer */}
       <div className="p-3 border-t border-cream/10 flex flex-col gap-1">
-        {/* Cerrar sesión */}
         <button
           onClick={handleSignOut}
           title="Cerrar sesión"
@@ -146,7 +147,6 @@ export function Sidebar() {
           {!collapsed && <span>Cerrar sesión</span>}
         </button>
 
-        {/* Collapse toggle */}
         <button
           onClick={() => setCollapsed((c) => !c)}
           title={collapsed ? 'Expandir sidebar' : 'Colapsar sidebar'}
@@ -159,7 +159,15 @@ export function Sidebar() {
               <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
             )}
           </svg>
+          {!collapsed && <span>Colapsar</span>}
         </button>
+
+        {!collapsed && (
+          <div className="flex items-center gap-1.5 px-3 pt-1 pb-0.5">
+            <span className="text-cream/25 text-[11px]">by</span>
+            <img src="/dc-new-large.svg" alt="DC Smart" className="h-4 w-auto opacity-35" />
+          </div>
+        )}
       </div>
     </aside>
   )

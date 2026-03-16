@@ -42,7 +42,9 @@ export default function RegisterPage() {
               name="dni"
               type="text"
               inputMode="numeric"
-              pattern="[0-9]*"
+              pattern="[0-9]{6,8}"
+              minLength={6}
+              maxLength={8}
               required
               className="w-full bg-carbon border border-cream/20 rounded-xl px-4 py-3 text-lg text-cream placeholder-cream/30 focus:outline-none focus:ring-2 focus:ring-teal"
               placeholder="12345678"
