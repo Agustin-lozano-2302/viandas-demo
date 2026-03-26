@@ -2,7 +2,10 @@
   "permissions": {
     "allow": [
       "mcp__claude_ai_Supabase__execute_sql",
-      "mcp__claude_ai_Supabase__list_projects"
+      "mcp__claude_ai_Supabase__list_projects",
+      "Bash(ls -la /c/Users/agusl/Documents/production/viandas-corp/src/app/backoffice/*/)",
+      "Bash(npx tsc:*)",
+      "Bash(npx next:*)"
     ]
   }
 }

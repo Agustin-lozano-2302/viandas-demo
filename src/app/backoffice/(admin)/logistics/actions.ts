@@ -12,6 +12,6 @@ export async function saveLogisticsConfig(
   )
   const results = await Promise.all(updates)
   const failed = results.find((r) => r.error)
-  if (failed?.error) throw new Error(failed.error.message)
+  if (failed?.error) return { error: 'Error al guardar la configuración. Intentá de nuevo.' }
   revalidatePath('/backoffice/logistics')
 }

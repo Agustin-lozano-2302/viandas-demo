@@ -23,14 +23,19 @@ export interface DishInput {
 export async function createDish(data: DishInput) {
   const supabase = await createClient()
   const { error } = await supabase.from('dishes').insert(data)
-  if (error) throw new Error(error.message)
+  if (error) {
+    if (error.message.includes('duplicate') || error.message.includes('unique')) {
+      return { error: 'Ya existe un plato con ese nombre.' }
+    }
+    return { error: 'Error al crear el plato. Intentá de nuevo.' }
+  }
   revalidatePath('/backoffice/dishes')
 }
 
 export async function updateDish(id: string, data: DishInput) {
   const supabase = await createClient()
   const { error } = await supabase.from('dishes').update(data).eq('id', id)
-  if (error) throw new Error(error.message)
+  if (error) return { error: 'Error al actualizar el plato. Intentá de nuevo.' }
   revalidatePath('/backoffice/dishes')
 }
 
@@ -40,7 +45,7 @@ export async function softDeleteDish(id: string) {
     .from('dishes')
     .update({ deleted_at: new Date().toISOString() })
     .eq('id', id)
-  if (error) throw new Error(error.message)
+  if (error) return { error: 'Error al eliminar el plato. Intentá de nuevo.' }
   revalidatePath('/backoffice/dishes')
 }
 
@@ -50,6 +55,6 @@ export async function restoreDish(id: string) {
     .from('dishes')
     .update({ deleted_at: null })
     .eq('id', id)
-  if (error) throw new Error(error.message)
+  if (error) return { error: 'Error al restaurar el plato. Intentá de nuevo.' }
   revalidatePath('/backoffice/dishes')
 }

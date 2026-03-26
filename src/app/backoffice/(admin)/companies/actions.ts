@@ -19,14 +19,19 @@ export async function createCompany(name: string) {
   if (existing && existing.length > 0) company_code = generateCode()
 
   const { error } = await adminClient.from('companies').insert({ name, slug, company_code })
-  if (error) throw new Error(error.message)
+  if (error) {
+    if (error.message.includes('duplicate') || error.message.includes('unique')) {
+      return { error: 'Ya existe una empresa con ese nombre.' }
+    }
+    return { error: 'Error al crear la empresa. Intentá de nuevo.' }
+  }
   revalidatePath('/backoffice/companies')
 }
 
 export async function toggleCompanyActive(id: string, active: boolean) {
   const adminClient = createAdminClient()
   const { error } = await adminClient.from('companies').update({ active }).eq('id', id)
-  if (error) throw new Error(error.message)
+  if (error) return { error: 'Error al actualizar el estado de la empresa.' }
   revalidatePath('/backoffice/companies')
 }
 
@@ -40,7 +45,12 @@ export async function addEmployee(company_id: string, dni: string, full_name: st
     password: dni, // Temporary password = DNI; employee should change on first login
     email_confirm: true,
   })
-  if (authError) throw new Error(authError.message)
+  if (authError) {
+    if (authError.message.toLowerCase().includes('already registered')) {
+      return { error: 'Este DNI ya tiene una cuenta registrada.' }
+    }
+    return { error: 'No se pudo crear el usuario. Intentá de nuevo.' }
+  }
 
   // Create employees row
   const supabase = await createClient()
@@ -50,7 +60,10 @@ export async function addEmployee(company_id: string, dni: string, full_name: st
   if (error) {
     // Rollback: delete auth user
     await adminClient.auth.admin.deleteUser(authData.user.id)
-    throw new Error(error.message)
+    if (error.message.includes('duplicate') || error.message.includes('unique')) {
+      return { error: 'Este DNI ya está registrado en esta empresa.' }
+    }
+    return { error: 'No se pudo agregar el empleado. Intentá de nuevo.' }
   }
 
   revalidatePath('/backoffice/companies')
@@ -59,13 +72,13 @@ export async function addEmployee(company_id: string, dni: string, full_name: st
 export async function toggleEmployeeActive(id: string, active: boolean) {
   const supabase = await createClient()
   const { error } = await supabase.from('employees').update({ active }).eq('id', id)
-  if (error) throw new Error(error.message)
+  if (error) return { error: 'Error al actualizar el estado del empleado.' }
   revalidatePath('/backoffice/companies')
 }
 
 export async function deleteEmployee(id: string) {
   const adminClient = createAdminClient()
   const { error: empErr } = await adminClient.from('employees').delete().eq('id', id)
-  if (empErr) throw new Error(empErr.message)
+  if (empErr) return { error: 'Error al eliminar el empleado. Intentá de nuevo.' }
   await adminClient.auth.admin.deleteUser(id)
 }

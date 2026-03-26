@@ -24,15 +24,15 @@ export function LogisticsClient({ configs: initial }: Props) {
   function handleSave() {
     setError(null)
     startTransition(async () => {
-      try {
-        await saveLogisticsConfig(
-          configs.map(({ id, cutoff_time, is_operational }) => ({ id, cutoff_time, is_operational }))
-        )
-        setSaved(true)
-        setTimeout(() => setSaved(false), 2000)
-      } catch (e) {
-        setError(e instanceof Error ? e.message : 'Error al guardar')
+      const result = await saveLogisticsConfig(
+        configs.map(({ id, cutoff_time, is_operational }) => ({ id, cutoff_time, is_operational }))
+      )
+      if (result?.error) {
+        setError(result.error)
+        return
       }
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2000)
     })
   }
 

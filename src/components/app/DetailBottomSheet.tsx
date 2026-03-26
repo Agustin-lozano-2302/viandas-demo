@@ -9,11 +9,12 @@ interface Props {
   isOrdered: boolean
   canOrder: boolean
   loading: boolean
+  error?: string | null
   onConfirm: () => void
   onClose: () => void
 }
 
-export function DetailBottomSheet({ dish, isOrdered, canOrder, loading, onConfirm, onClose }: Props) {
+export function DetailBottomSheet({ dish, isOrdered, canOrder, loading, error, onConfirm, onClose }: Props) {
   const [mounted, setMounted] = useState(false)
   const [visible, setVisible] = useState(false)
 
@@ -147,7 +148,13 @@ export function DetailBottomSheet({ dish, isOrdered, canOrder, loading, onConfir
         </div>
 
         {/* Fixed action buttons */}
-        <div className="absolute inset-x-0 bottom-0 bg-surface border-t border-cream/10 px-5 py-4 flex gap-3">
+        <div className="absolute inset-x-0 bottom-0 bg-surface border-t border-cream/10 px-5 py-4 flex flex-col gap-3">
+          {error && (
+            <p className="text-sm text-terracota bg-terracota/10 border border-terracota/30 px-3 py-2 rounded-xl text-center">
+              {error}
+            </p>
+          )}
+          <div className="flex gap-3">
           <button
             onClick={onClose}
             className="flex-1 py-3 rounded-2xl border border-cream/20 text-cream/60 text-sm font-medium hover:border-cream/40 transition-colors"
@@ -171,6 +178,7 @@ export function DetailBottomSheet({ dish, isOrdered, canOrder, loading, onConfir
               {loading ? 'Confirmando...' : !canOrder ? 'Fuera de horario' : 'Confirmar pedido'}
             </button>
           )}
+          </div>
         </div>
       </div>
     </>

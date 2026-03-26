@@ -21,6 +21,7 @@ export default function DishesPage() {
   const [modalDish, setModalDish] = useState<Dish | null | undefined>(undefined)
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState<string>('')
+  const [error, setError] = useState<string | null>(null)
   const [, startTransition] = useTransition()
 
   async function fetchDishes() {
@@ -45,14 +46,18 @@ export default function DishesPage() {
 
   function handleDelete(id: string) {
     startTransition(async () => {
-      await softDeleteDish(id)
+      const result = await softDeleteDish(id)
+      if (result?.error) { setError(result.error); return }
+      setError(null)
       fetchDishes()
     })
   }
 
   function handleRestore(id: string) {
     startTransition(async () => {
-      await restoreDish(id)
+      const result = await restoreDish(id)
+      if (result?.error) { setError(result.error); return }
+      setError(null)
       fetchDishes()
     })
   }
@@ -130,6 +135,12 @@ export default function DishesPage() {
           Mostrar eliminados
         </label>
       </div>
+
+      {error && (
+        <p className="text-sm text-terracota bg-terracota/10 border border-terracota/30 px-4 py-2 rounded-lg mb-4">
+          {error}
+        </p>
+      )}
 
       {loading ? (
         <div className="flex items-center justify-center py-24 text-cream/30">Cargando...</div>
