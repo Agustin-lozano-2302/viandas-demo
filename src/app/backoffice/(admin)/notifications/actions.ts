@@ -18,6 +18,6 @@ export async function saveNotificationSettings(
     .from('notification_settings')
     .update(data)
     .eq('id', id)
-  if (error) throw new Error(error.message)
+  if (error) return { error: 'Error al guardar las notificaciones. Intentá de nuevo.' }
   revalidatePath('/backoffice/notifications')
 }

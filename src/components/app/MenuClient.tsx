@@ -291,12 +291,19 @@ export function MenuClient({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDate, employeeId])
 
+  const [orderError, setOrderError] = useState<string | null>(null)
+
   async function handleConfirm() {
     if (!detailMenu) return
     const menuId = detailMenu.id
     setConfirmingId(menuId)
+    setOrderError(null)
     try {
-      await confirmOrder(selectedDate, [menuId])
+      const result = await confirmOrder(selectedDate, [menuId])
+      if (result?.error) {
+        setOrderError(result.error)
+        return
+      }
       setOrderedMenuIds((prev) => [...new Set([...prev, menuId])])
       setWeekOrderDates((prev) => [...new Set([...prev, selectedDate])])
       setConfirmedDish({ dish: detailMenu.dish, date: selectedDate })
@@ -476,8 +483,9 @@ export function MenuClient({
         isOrdered={detailMenu ? orderedMenuIds.includes(detailMenu.id) : false}
         canOrder={canEdit}
         loading={detailMenu ? confirmingId === detailMenu.id : false}
+        error={orderError}
         onConfirm={handleConfirm}
-        onClose={() => setDetailMenu(null)}
+        onClose={() => { setDetailMenu(null); setOrderError(null) }}
       />
     </div>
   )

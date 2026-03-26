@@ -8,13 +8,13 @@ function toLocalISO(d: Date) {
 }
 
 // Rule 5: Validate cutoff server-side
-async function assertBeforeCutoff(date: string, supabase: Awaited<ReturnType<typeof createClient>>) {
+async function assertBeforeCutoff(date: string, supabase: Awaited<ReturnType<typeof createClient>>): Promise<string | null> {
   const todayISO = toLocalISO(new Date())
 
   if (date < todayISO) {
-    throw new Error('No podés modificar pedidos de días anteriores.')
+    return 'No podés modificar pedidos de días anteriores.'
   }
-  if (date > todayISO) return // future dates always allowed
+  if (date > todayISO) return null // future dates always allowed
 
   // Today — check cutoff for this day of week
   const dayOfWeek = new Date().getDay()
@@ -25,7 +25,7 @@ async function assertBeforeCutoff(date: string, supabase: Awaited<ReturnType<typ
     .single()
 
   if (!config || !config.is_operational) {
-    throw new Error('Este día no es operativo.')
+    return 'Este día no es operativo.'
   }
 
   const [h, m] = (config.cutoff_time as string).split(':').map(Number)
@@ -33,23 +33,24 @@ async function assertBeforeCutoff(date: string, supabase: Awaited<ReturnType<typ
   cutoff.setHours(h, m, 0, 0)
 
   if (new Date() >= cutoff) {
-    throw new Error(
-      `El horario de corte (${(config.cutoff_time as string).slice(0, 5)}) ya pasó. No podés modificar tu pedido.`
-    )
+    return `El horario de corte (${(config.cutoff_time as string).slice(0, 5)}) ya pasó. No podés modificar tu pedido.`
   }
+
+  return null
 }
 
 export async function confirmOrder(date: string, dailyMenuIds: string[]) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('No autenticado.')
+  if (!user) return { error: 'No autenticado.' }
 
   // Rule 5: cutoff enforcement
-  await assertBeforeCutoff(date, supabase)
+  const cutoffError = await assertBeforeCutoff(date, supabase)
+  if (cutoffError) return { error: cutoffError }
 
   // Rule 1: max 2 items total, validated by category
   if (dailyMenuIds.length > 2) {
-    throw new Error('Máximo 1 plato principal y 1 postre por día.')
+    return { error: 'Máximo 1 plato principal y 1 postre por día.' }
   }
 
   let insertRows: object[] = []
@@ -61,7 +62,7 @@ export async function confirmOrder(date: string, dailyMenuIds: string[]) {
       .select('id, dish:dishes(id, name, price, category)')
       .in('id', dailyMenuIds)
 
-    if (menuErr) throw new Error(menuErr.message)
+    if (menuErr) return { error: 'Error al obtener el menú. Intentá de nuevo.' }
 
     type MenuRow = { id: string; dish: { id: string; name: string; price: number; category: string } | null }
     const typed = (menus ?? []) as unknown as MenuRow[]
@@ -69,10 +70,10 @@ export async function confirmOrder(date: string, dailyMenuIds: string[]) {
     // Rule 1: enforce max 1 MAIN + 1 DESSERT
     const mains = typed.filter((m) => m.dish?.category === 'MAIN')
     const desserts = typed.filter((m) => m.dish?.category === 'DESSERT')
-    if (mains.length > 1) throw new Error('Solo podés elegir 1 plato principal.')
-    if (desserts.length > 1) throw new Error('Solo podés elegir 1 postre.')
+    if (mains.length > 1) return { error: 'Solo podés elegir 1 plato principal.' }
+    if (desserts.length > 1) return { error: 'Solo podés elegir 1 postre.' }
     const unknownDish = typed.filter((m) => !m.dish?.category)
-    if (unknownDish.length > 0) throw new Error('Plato no encontrado.')
+    if (unknownDish.length > 0) return { error: 'Plato no encontrado en el menú.' }
 
     // Rule 2: snapshot name + price at order time
     insertRows = typed.map((m) => ({
@@ -90,7 +91,7 @@ export async function confirmOrder(date: string, dailyMenuIds: string[]) {
 
   if (insertRows.length > 0) {
     const { error } = await supabase.from('orders').insert(insertRows)
-    if (error) throw new Error(error.message)
+    if (error) return { error: 'Error al confirmar el pedido. Intentá de nuevo.' }
   }
 
   revalidatePath('/app/menu')

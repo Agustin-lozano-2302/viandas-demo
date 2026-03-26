@@ -98,19 +98,21 @@ export function DistributionClient({ date, groups: initial }: Props) {
     )
 
     try {
-      await Promise.all(ids.map((id) => packOrder(id)))
-    } catch (err) {
-      // Revert on error
-      setGroups((prev) =>
-        prev.map((g) => ({
-          ...g,
-          orders: g.orders.map((o) =>
-            ids.includes(o.id) ? { ...o, packed_at: null } : o
-          ),
-        }))
-      )
-      setErrorMsg(err instanceof Error ? err.message : 'Error al embolsar el pedido')
-      setTimeout(() => setErrorMsg(null), 4000)
+      const results = await Promise.all(ids.map((id) => packOrder(id)))
+      const failed = results.find((r) => r?.error)
+      if (failed?.error) {
+        // Revert on error
+        setGroups((prev) =>
+          prev.map((g) => ({
+            ...g,
+            orders: g.orders.map((o) =>
+              ids.includes(o.id) ? { ...o, packed_at: null } : o
+            ),
+          }))
+        )
+        setErrorMsg(failed.error)
+        setTimeout(() => setErrorMsg(null), 4000)
+      }
     } finally {
       setLoadingIds((prev) => {
         const next = new Set(prev)

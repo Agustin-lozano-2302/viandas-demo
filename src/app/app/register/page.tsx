@@ -13,10 +13,9 @@ export default function RegisterPage() {
     setError(null)
     const formData = new FormData(e.currentTarget)
     startTransition(async () => {
-      try {
-        await registerEmployee(formData)
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Error inesperado')
+      const result = await registerEmployee(formData)
+      if (result?.error) {
+        setError(result.error)
       }
     })
   }

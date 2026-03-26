@@ -12,16 +12,16 @@ export async function registerEmployee(formData: FormData) {
   const confirmPassword = formData.get('confirm_password') as string
 
   if (!dni || !fullName || !companyCode || !password) {
-    throw new Error('Todos los campos son obligatorios.')
+    return { error: 'Todos los campos son obligatorios.' }
   }
   if (dni.length < 6 || dni.length > 8) {
-    throw new Error('El DNI debe tener entre 6 y 8 dígitos.')
+    return { error: 'El DNI debe tener entre 6 y 8 dígitos.' }
   }
   if (password.length < 6) {
-    throw new Error('La contraseña debe tener al menos 6 caracteres.')
+    return { error: 'La contraseña debe tener al menos 6 caracteres.' }
   }
   if (password !== confirmPassword) {
-    throw new Error('Las contraseñas no coinciden.')
+    return { error: 'Las contraseñas no coinciden.' }
   }
 
   const supabase = await createClient()
@@ -34,8 +34,8 @@ export async function registerEmployee(formData: FormData) {
     .eq('company_code', companyCode)
     .single()
 
-  if (!company) throw new Error('Código de empresa inválido.')
-  if (!company.active) throw new Error('La empresa no está activa.')
+  if (!company) return { error: 'Código de empresa inválido.' }
+  if (!company.active) return { error: 'La empresa no está activa.' }
 
   // Check DNI not already in this company
   const { data: existing } = await admin
@@ -45,7 +45,7 @@ export async function registerEmployee(formData: FormData) {
     .eq('company_id', company.id)
     .maybeSingle()
 
-  if (existing) throw new Error('Este DNI ya está registrado en esta empresa.')
+  if (existing) return { error: 'Este DNI ya está registrado en esta empresa.' }
 
   // Create auth user (admin client — no email verification for internal domain)
   const email = `${dni}@employee.viandascorp.internal`
@@ -58,9 +58,9 @@ export async function registerEmployee(formData: FormData) {
 
   if (authErr) {
     if (authErr.message.toLowerCase().includes('already registered')) {
-      throw new Error('Este DNI ya tiene una cuenta. Iniciá sesión.')
+      return { error: 'Este DNI ya tiene una cuenta. Iniciá sesión.' }
     }
-    throw new Error(authErr.message)
+    return { error: 'No se pudo crear la cuenta. Intentá de nuevo.' }
   }
 
   // Create employees row — Rule 3: never hard delete, just active toggle
@@ -74,7 +74,7 @@ export async function registerEmployee(formData: FormData) {
 
   if (empErr) {
     await admin.auth.admin.deleteUser(authData.user.id)
-    throw new Error(empErr.message)
+    return { error: 'No se pudo crear el perfil. Intentá de nuevo.' }
   }
 
   // Auto sign in after registration

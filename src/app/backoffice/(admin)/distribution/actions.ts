@@ -8,7 +8,7 @@ export async function packOrder(id: string) {
     .from('orders')
     .update({ packed_at: new Date().toISOString() })
     .eq('id', id)
-  if (error) throw new Error(error.message)
+  if (error) return { error: 'Error al embolsar el pedido. Intentá de nuevo.' }
 }
 
 export async function unpackOrder(id: string) {
@@ -17,5 +17,5 @@ export async function unpackOrder(id: string) {
     .from('orders')
     .update({ packed_at: null })
     .eq('id', id)
-  if (error) throw new Error(error.message)
+  if (error) return { error: 'Error al desembolsar el pedido. Intentá de nuevo.' }
 }

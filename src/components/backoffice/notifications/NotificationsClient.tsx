@@ -70,13 +70,13 @@ export function NotificationsClient({ settings, logs }: Props) {
   function handleSave() {
     setError(null)
     startTransition(async () => {
-      try {
-        await saveNotificationSettings(settings.id, form)
-        setSaved(true)
-        setTimeout(() => setSaved(false), 2000)
-      } catch (e) {
-        setError(e instanceof Error ? e.message : 'Error al guardar')
+      const result = await saveNotificationSettings(settings.id, form)
+      if (result?.error) {
+        setError(result.error)
+        return
       }
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2000)
     })
   }
 

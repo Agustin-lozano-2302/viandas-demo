@@ -119,16 +119,14 @@ export function DishModal({ dish, onClose }: DishModalProps) {
       carbs_pct: parseInt(form.carbs_pct) || 0,
     }
     startTransition(async () => {
-      try {
-        if (dish) {
-          await updateDish(dish.id, data)
-        } else {
-          await createDish(data)
-        }
-        onClose()
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Error inesperado')
+      const result = dish
+        ? await updateDish(dish.id, data)
+        : await createDish(data)
+      if (result?.error) {
+        setError(result.error)
+        return
       }
+      onClose()
     })
   }
 

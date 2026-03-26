@@ -43,6 +43,7 @@ export function MenuPlannerClient({ allDishes, initialMenus, initialDate }: Prop
   const [viewMonth, setViewMonth] = useState(() => parseInt(initialDate.split('-')[1]) - 1)
   const [isPending, startTransition] = useTransition()
   const [stockEdits, setStockEdits] = useState<Record<string, string>>({})
+  const [error, setError] = useState<string | null>(null)
 
   const supabase = createClient()
 
@@ -83,7 +84,9 @@ export function MenuPlannerClient({ allDishes, initialMenus, initialDate }: Prop
 
   function handleAdd(dish_id: string) {
     startTransition(async () => {
-      await addDishToMenu(selectedDate, dish_id)
+      const result = await addDishToMenu(selectedDate, dish_id)
+      if (result?.error) { setError(result.error); return }
+      setError(null)
       await fetchMenusForDate(selectedDate)
       setMonthMenuDates((prev) => new Set([...prev, selectedDate]))
     })
@@ -91,7 +94,9 @@ export function MenuPlannerClient({ allDishes, initialMenus, initialDate }: Prop
 
   function handleRemove(id: string) {
     startTransition(async () => {
-      await removeDishFromMenu(id)
+      const result = await removeDishFromMenu(id)
+      if (result?.error) { setError(result.error); return }
+      setError(null)
       await fetchMenusForDate(selectedDate)
     })
   }
@@ -100,7 +105,9 @@ export function MenuPlannerClient({ allDishes, initialMenus, initialDate }: Prop
     const val = stockEdits[id]
     const parsed = val === '' ? null : parseInt(val)
     startTransition(async () => {
-      await updateStockLimit(id, parsed)
+      const result = await updateStockLimit(id, parsed)
+      if (result?.error) { setError(result.error); return }
+      setError(null)
       setStockEdits((e) => { const n = { ...e }; delete n[id]; return n })
     })
   }
@@ -166,6 +173,11 @@ export function MenuPlannerClient({ allDishes, initialMenus, initialDate }: Prop
         {/* Assigned dishes for selected date */}
         <div className="flex-1 overflow-y-auto">
           <div className="p-4">
+            {error && (
+              <p className="text-sm text-terracota bg-terracota/10 border border-terracota/30 px-3 py-2 rounded-lg mb-3">
+                {error}
+              </p>
+            )}
             <p className="text-xs font-medium text-cream/50 mb-3">
               Menú {selectedDate}
             </p>

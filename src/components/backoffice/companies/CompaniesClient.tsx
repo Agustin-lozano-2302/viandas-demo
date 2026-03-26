@@ -29,40 +29,48 @@ export function CompaniesClient({ companies }: Props) {
     if (!newCompanyName.trim()) return
     setError(null)
     startTransition(async () => {
-      try {
-        await createCompany(newCompanyName.trim())
-        setNewCompanyName('')
-        setShowNewCompany(false)
-        router.refresh()
-      } catch (e) {
-        setError(e instanceof Error ? e.message : 'Error')
+      const result = await createCompany(newCompanyName.trim())
+      if (result?.error) {
+        setError(result.error)
+        return
       }
+      setNewCompanyName('')
+      setShowNewCompany(false)
+      router.refresh()
     })
   }
 
   function handleToggleActive(id: string, active: boolean) {
     startTransition(async () => {
-      await toggleCompanyActive(id, !active)
+      const result = await toggleCompanyActive(id, !active)
+      if (result?.error) {
+        setError(result.error)
+        return
+      }
       router.refresh()
     })
   }
 
   function handleToggleEmployee(id: string, active: boolean) {
     startTransition(async () => {
-      await toggleEmployeeActive(id, !active)
+      const result = await toggleEmployeeActive(id, !active)
+      if (result?.error) {
+        setError(result.error)
+        return
+      }
       router.refresh()
     })
   }
 
   function handleDeleteEmployee(id: string) {
     startTransition(async () => {
-      try {
-        await deleteEmployee(id)
-        setConfirmDelete(null)
-        router.refresh()
-      } catch (e) {
-        setError(e instanceof Error ? e.message : 'Error al eliminar')
+      const result = await deleteEmployee(id)
+      if (result?.error) {
+        setError(result.error)
+        return
       }
+      setConfirmDelete(null)
+      router.refresh()
     })
   }
 

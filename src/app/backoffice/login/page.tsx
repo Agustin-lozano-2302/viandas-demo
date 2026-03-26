@@ -20,7 +20,7 @@ export default function BackofficeLoginPage() {
     const { error } = await supabase.auth.signInWithPassword({ email, password })
 
     if (error) {
-      setError(error.message)
+      setError('Email o contraseña incorrectos.')
       setLoading(false)
       return
     }
