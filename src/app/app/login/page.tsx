@@ -35,23 +35,17 @@ export default function EmployeeLoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-6 bg-carbon">
-      <div className='absolute right-0 bottom-0 flex justify-center items-center'>
-      <p className='text-cream/30 text-xs uppercase tracking-widest mt-1'>By</p>
-        <img src="/dc-new-large.svg" alt="DC Smart" className="h-32 w-auto " />
-      </div>
-        
+    <div className="min-h-dvh flex flex-col items-center justify-center px-6 bg-carbon">
       {/* Brand header */}
-      <div className="text-center mb-8">
-        {/* Logos side by side */}
-        <div className="flex items-center justify-center gap-4 mb-4">
-          <img src="/logo.svg" alt="Viandas Corp" className="w-20 h-20" />        
+      <div className="text-center mb-6">
+        <div className="flex items-center justify-center mb-2">
+          <img src="/logo.svg" alt="Viandas Corp" className="w-14 h-14" />
         </div>
-        <h1 className="font-serif text-3xl font-bold text-cream leading-tight">
+        <h1 className="font-serif text-2xl font-bold text-cream leading-tight">
           viandas <span className="text-teal">corp</span>
         </h1>
         <p className="text-cream/30 text-xs uppercase tracking-widest mt-1">Alimentación Corporativa</p>
-        <p className="text-cream/50 text-base mt-3">Ingresá con tu DNI</p>
+        <p className="text-cream/50 text-sm mt-2">Ingresá con tu DNI</p>
       </div>
 
       <div className="w-full max-w-sm bg-surface rounded-2xl p-6 border border-cream/10 shadow-xl">
@@ -65,7 +59,7 @@ export default function EmployeeLoginPage() {
               required
               value={dni}
               onChange={(e) => setDni(e.target.value.replace(/\D/g, ''))}
-              className="w-full bg-carbon border border-cream/20 rounded-xl px-4 py-3 text-lg text-cream placeholder-cream/30 focus:outline-none focus:ring-2 focus:ring-teal"
+              className="w-full bg-carbon border border-cream/20 rounded-xl px-4 py-2.5 text-base text-cream placeholder-cream/30 focus:outline-none focus:ring-2 focus:ring-teal"
               placeholder="12345678"
             />
           </div>
@@ -77,7 +71,7 @@ export default function EmployeeLoginPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-carbon border border-cream/20 rounded-xl px-4 py-3 text-lg text-cream placeholder-cream/30 focus:outline-none focus:ring-2 focus:ring-teal"
+              className="w-full bg-carbon border border-cream/20 rounded-xl px-4 py-2.5 text-base text-cream placeholder-cream/30 focus:outline-none focus:ring-2 focus:ring-teal"
               placeholder="••••••••"
             />
           </div>
@@ -91,17 +85,22 @@ export default function EmployeeLoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-teal text-carbon py-3 rounded-xl text-base font-semibold hover:bg-teal/80 transition-colors disabled:opacity-50 mt-1"
+            className="w-full bg-teal text-carbon py-2.5 rounded-xl text-base font-semibold hover:bg-teal/80 transition-colors disabled:opacity-50 mt-1"
           >
             {loading ? 'Ingresando...' : 'Ingresar'}
           </button>
         </form>
-        <p className="text-center text-sm text-cream/40 mt-5">
+        <p className="text-center text-sm text-cream/40 mt-4">
           ¿No tenés cuenta?{' '}
           <a href="/app/register" className="text-teal hover:underline">
             Registrate
           </a>
         </p>
+      </div>
+
+      <div className="flex items-center gap-1 mt-6">
+        <p className="text-cream/30 text-xs uppercase tracking-widest">By</p>
+        <img src="/dc-new-large.svg" alt="DC Smart" className="h-30 w-auto" />
       </div>
     </div>
   )

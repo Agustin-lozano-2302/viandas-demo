@@ -21,19 +21,18 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-6 bg-carbon py-10">
+    <div className="min-h-dvh flex flex-col items-center justify-center px-6 py-6 bg-carbon">
       {/* Brand */}
-      <div className="text-center mb-8">
-        <img src="/logo.svg" alt="Viandas Corp" className="w-24 h-24 mx-auto mb-4" />
-        <h1 className="font-serif text-3xl font-bold text-cream leading-tight">
+      <div className="text-center mb-4">
+        <img src="/logo.svg" alt="Viandas Corp" className="w-14 h-14 mx-auto mb-2" />
+        <h1 className="font-serif text-2xl font-bold text-cream leading-tight">
           viandas <span className="text-teal">corp</span>
         </h1>
-        <p className="text-cream/30 text-xs uppercase tracking-widest mt-1">Alimentación Corporativa</p>
-        <p className="text-cream/50 text-base mt-3">Ingresá el código de tu empresa para registrarte</p>
+        <p className="text-cream/50 text-sm mt-1">Ingresá el código de tu empresa para registrarte</p>
       </div>
 
-      <div className="w-full max-w-sm bg-surface rounded-2xl p-6 border border-cream/10 shadow-xl">
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <div className="w-full max-w-sm bg-surface rounded-2xl p-5 border border-cream/10 shadow-xl">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           {/* DNI */}
           <div>
             <label className="block text-sm font-medium text-cream/70 mb-1">DNI</label>
@@ -45,7 +44,7 @@ export default function RegisterPage() {
               minLength={6}
               maxLength={8}
               required
-              className="w-full bg-carbon border border-cream/20 rounded-xl px-4 py-3 text-lg text-cream placeholder-cream/30 focus:outline-none focus:ring-2 focus:ring-teal"
+              className="w-full bg-carbon border border-cream/20 rounded-xl px-4 py-2.5 text-base text-cream placeholder-cream/30 focus:outline-none focus:ring-2 focus:ring-teal"
               placeholder="12345678"
             />
           </div>
@@ -58,7 +57,7 @@ export default function RegisterPage() {
               type="text"
               required
               autoComplete="name"
-              className="w-full bg-carbon border border-cream/20 rounded-xl px-4 py-3 text-base text-cream placeholder-cream/30 focus:outline-none focus:ring-2 focus:ring-teal"
+              className="w-full bg-carbon border border-cream/20 rounded-xl px-4 py-2.5 text-base text-cream placeholder-cream/30 focus:outline-none focus:ring-2 focus:ring-teal"
               placeholder="Juan García"
             />
           </div>
@@ -72,7 +71,7 @@ export default function RegisterPage() {
               required
               autoCapitalize="characters"
               maxLength={8}
-              className="w-full bg-carbon border border-cream/20 rounded-xl px-4 py-3 text-lg text-cream placeholder-cream/30 focus:outline-none focus:ring-2 focus:ring-teal font-mono tracking-widest uppercase"
+              className="w-full bg-carbon border border-cream/20 rounded-xl px-4 py-2.5 text-base text-cream placeholder-cream/30 focus:outline-none focus:ring-2 focus:ring-teal font-mono tracking-widest uppercase"
               placeholder="ABC123"
             />
             <p className="text-xs text-cream/30 mt-1">Tu empresa te lo provee al incorporarte.</p>
@@ -86,7 +85,7 @@ export default function RegisterPage() {
               type="password"
               required
               minLength={6}
-              className="w-full bg-carbon border border-cream/20 rounded-xl px-4 py-3 text-lg text-cream placeholder-cream/30 focus:outline-none focus:ring-2 focus:ring-teal"
+              className="w-full bg-carbon border border-cream/20 rounded-xl px-4 py-2.5 text-base text-cream placeholder-cream/30 focus:outline-none focus:ring-2 focus:ring-teal"
               placeholder="Mínimo 6 caracteres"
             />
           </div>
@@ -98,7 +97,7 @@ export default function RegisterPage() {
               name="confirm_password"
               type="password"
               required
-              className="w-full bg-carbon border border-cream/20 rounded-xl px-4 py-3 text-lg text-cream placeholder-cream/30 focus:outline-none focus:ring-2 focus:ring-teal"
+              className="w-full bg-carbon border border-cream/20 rounded-xl px-4 py-2.5 text-base text-cream placeholder-cream/30 focus:outline-none focus:ring-2 focus:ring-teal"
               placeholder="••••••••"
             />
           </div>
@@ -112,18 +111,23 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={isPending}
-            className="w-full bg-teal text-carbon py-3 rounded-xl text-base font-semibold hover:bg-teal/80 transition-colors disabled:opacity-50 mt-1"
+            className="w-full bg-teal text-carbon py-2.5 rounded-xl text-base font-semibold hover:bg-teal/80 transition-colors disabled:opacity-50 mt-1"
           >
             {isPending ? 'Creando cuenta...' : 'Crear cuenta'}
           </button>
         </form>
 
-        <p className="text-center text-sm text-cream/40 mt-5">
+        <p className="text-center text-sm text-cream/40 mt-4">
           ¿Ya tenés cuenta?{' '}
           <Link href="/app/login" className="text-teal hover:underline">
             Iniciá sesión
           </Link>
         </p>
+      </div>
+
+      <div className="flex items-center gap-1 mt-4">
+        <p className="text-cream/30 text-xs uppercase tracking-widest">By</p>
+        <img src="/dc-new-large.svg" alt="DC Smart" className="h-30 w-auto" />
       </div>
     </div>
   )

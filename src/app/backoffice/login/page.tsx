@@ -30,21 +30,16 @@ export default function BackofficeLoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-carbon">
-           <div className='absolute right-0 bottom-0 flex justify-center items-center'>
-      <p className='text-cream/30 text-xs uppercase tracking-widest mt-1'>By</p>
-        <img src="/dc-new-large.svg" alt="DC Smart" className="h-32 w-auto " />
-      </div>
-      <div className="bg-surface rounded-2xl shadow-lg p-8 w-full max-w-sm border border-cream/10">
-        <div className="text-center mb-6">
-          {/* Logos side by side */}
-          <div className="flex items-center justify-center gap-3 mb-3">
-            <img src="/logo.svg" alt="Viandas Corp" className="w-16 h-16" />
+    <div className="min-h-dvh flex flex-col items-center justify-center px-6 bg-carbon">
+      <div className="bg-surface rounded-2xl shadow-lg p-6 md:p-8 w-full max-w-sm border border-cream/10">
+        <div className="text-center mb-5">
+          <div className="flex items-center justify-center gap-3 mb-2">
+            <img src="/logo.svg" alt="Viandas Corp" className="w-12 h-12" />
           </div>
           <h1 className="font-serif text-2xl font-bold text-cream leading-tight">
             viandas <span className="text-teal">corp</span>
           </h1>
-          <p className="text-cream/30 text-xs uppercase tracking-widest mt-1 mb-3">Backoffice</p>
+          <p className="text-cream/30 text-xs uppercase tracking-widest mt-1 mb-2">Backoffice</p>
           <p className="text-sm text-cream/50">Ingresá con tu cuenta de administrador</p>
         </div>
 
@@ -87,6 +82,11 @@ export default function BackofficeLoginPage() {
             {loading ? 'Ingresando...' : 'Ingresar'}
           </button>
         </form>
+      </div>
+
+      <div className="flex items-center gap-1 mt-6">
+        <p className="text-cream/30 text-xs uppercase tracking-widest">By</p>
+        <img src="/dc-new-large.svg" alt="DC Smart" className="h-30 w-auto" />
       </div>
     </div>
   )
