@@ -5,7 +5,12 @@
       "mcp__claude_ai_Supabase__list_projects",
       "Bash(ls -la /c/Users/agusl/Documents/production/viandas-corp/src/app/backoffice/*/)",
       "Bash(npx tsc:*)",
-      "Bash(npx next:*)"
+      "Bash(npx next:*)",
+      "Bash(cat \"/c/Users/agusl/Documents/production/viandas-corp/src/app/backoffice/\\(admin\\)/dishes/actions.ts\")",
+      "Bash(cat \"/c/Users/agusl/Documents/production/viandas-corp/src/app/backoffice/\\(admin\\)/menu-planner/actions.ts\")",
+      "Bash(cat \"/c/Users/agusl/Documents/production/viandas-corp/src/app/backoffice/\\(admin\\)/dishes/page.tsx\")",
+      "Bash(cat \"/c/Users/agusl/Documents/production/viandas-corp/src/app/backoffice/\\(admin\\)/menu-planner/page.tsx\")",
+      "Bash(cat \"/c/Users/agusl/Documents/production/viandas-corp/src/app/backoffice/\\(admin\\)/distribution/page.tsx\")"
     ]
   }
 }

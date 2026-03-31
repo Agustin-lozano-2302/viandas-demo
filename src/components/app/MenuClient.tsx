@@ -70,7 +70,13 @@ function WeekSelector({
   onSelect: (iso: string) => void
 }) {
   const todayISO = toLocalISO(new Date())
-  const futureDays = days.filter((d) => toLocalISO(d) >= todayISO)
+  const futureDays = days.filter((d) => {
+    const iso = toLocalISO(d)
+    if (iso < todayISO) return false
+    const dow = d.getDay()
+    const config = logisticsConfig.find((c) => c.day_of_week === dow)
+    return config?.is_operational ?? false
+  })
 
   return (
     <div className="flex gap-2 overflow-x-auto pb-1 px-4 scrollbar-none">
@@ -296,15 +302,23 @@ export function MenuClient({
   async function handleConfirm() {
     if (!detailMenu) return
     const menuId = detailMenu.id
+    const newCategory = detailMenu.dish.category
     setConfirmingId(menuId)
     setOrderError(null)
     try {
-      const result = await confirmOrder(selectedDate, [menuId])
+      // Keep existing orders from other categories, replace only the same category
+      const otherCategoryOrderIds = orderedMenuIds.filter((id) => {
+        const m = menus.find((menu) => menu.id === id)
+        return m && m.dish.category !== newCategory
+      })
+      const allMenuIds = [...otherCategoryOrderIds, menuId]
+
+      const result = await confirmOrder(selectedDate, allMenuIds)
       if (result?.error) {
         setOrderError(result.error)
         return
       }
-      setOrderedMenuIds((prev) => [...new Set([...prev, menuId])])
+      setOrderedMenuIds(allMenuIds)
       setWeekOrderDates((prev) => [...new Set([...prev, selectedDate])])
       setConfirmedDish({ dish: detailMenu.dish, date: selectedDate })
       setDetailMenu(null)

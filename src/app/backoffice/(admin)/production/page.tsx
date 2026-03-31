@@ -34,7 +34,7 @@ export default async function ProductionPage({ searchParams }: { searchParams: P
     const filtered = company_id
       ? orders.filter((o) => o.employee?.company_id === company_id)
       : orders
-    if (!company_id || filtered.length > 0) {
+    if (filtered.length > 0) {
       const existing = dishMap.get(dish.id)
       if (existing) {
         existing.orderCount += filtered.length
@@ -52,7 +52,6 @@ export default async function ProductionPage({ searchParams }: { searchParams: P
   }
 
   const rows = Array.from(dishMap.values())
-    .filter((r) => r.orderCount > 0 || !company_id)
     .map((r) => ({ ...r, companies: [...r.companies] }))
 
   const totalOrders = rows.reduce((sum, r) => sum + r.orderCount, 0)
