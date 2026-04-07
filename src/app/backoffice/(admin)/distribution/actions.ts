@@ -1,21 +1,13 @@
 'use server'
 
 import { createAdminClient } from '@/lib/supabase/admin'
+import type { DeliveryStatus } from '@/types'
 
-export async function packOrder(id: string) {
+export async function setDeliveryStatus(id: string, status: DeliveryStatus | null) {
   const supabase = createAdminClient()
   const { error } = await supabase
     .from('orders')
-    .update({ packed_at: new Date().toISOString() })
+    .update({ delivery_status: status })
     .eq('id', id)
-  if (error) return { error: 'Error al embolsar el pedido. Intentá de nuevo.' }
-}
-
-export async function unpackOrder(id: string) {
-  const supabase = createAdminClient()
-  const { error } = await supabase
-    .from('orders')
-    .update({ packed_at: null })
-    .eq('id', id)
-  if (error) return { error: 'Error al desembolsar el pedido. Intentá de nuevo.' }
+  if (error) return { error: 'Error al actualizar el estado. Intentá de nuevo.' }
 }

@@ -19,7 +19,7 @@ function getWeekDays(ref: Date): Date[] {
   const monday = new Date(ref)
   monday.setDate(ref.getDate() + diff)
   monday.setHours(0, 0, 0, 0)
-  return Array.from({ length: 7 }, (_, i) => {
+  return Array.from({ length: 10 }, (_, i) => {
     const d = new Date(monday)
     d.setDate(monday.getDate() + i)
     return d
@@ -27,16 +27,28 @@ function getWeekDays(ref: Date): Date[] {
 }
 
 function isEditable(dateISO: string, logisticsConfig: LogisticsConfig[]): boolean {
-  const todayISO = toLocalISO(new Date())
-  if (dateISO < todayISO) return false
-  if (dateISO > todayISO) return true
-  const dayOfWeek = new Date().getDay()
+  const today = new Date()
+  const todayISO = toLocalISO(today)
+  const maxDate = new Date(today)
+  maxDate.setDate(today.getDate() + 2)
+  const maxDateISO = toLocalISO(maxDate)
+
+  if (dateISO < todayISO || dateISO > maxDateISO) return false
+
+  // Today — check cutoff
+  if (dateISO === todayISO) {
+    const dayOfWeek = today.getDay()
+    const config = logisticsConfig.find((c) => c.day_of_week === dayOfWeek)
+    if (!config || !config.is_operational) return false
+    const [h, m] = config.cutoff_time.split(':').map(Number)
+    const cutoff = new Date()
+    cutoff.setHours(h, m, 0, 0)
+    return new Date() < cutoff
+  }
+
+  const dayOfWeek = new Date(dateISO + 'T00:00:00').getDay()
   const config = logisticsConfig.find((c) => c.day_of_week === dayOfWeek)
-  if (!config || !config.is_operational) return false
-  const [h, m] = config.cutoff_time.split(':').map(Number)
-  const cutoff = new Date()
-  cutoff.setHours(h, m, 0, 0)
-  return new Date() < cutoff
+  return config?.is_operational ?? false
 }
 
 const DAY_SHORT = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
@@ -69,10 +81,14 @@ function WeekSelector({
   logisticsConfig: LogisticsConfig[]
   onSelect: (iso: string) => void
 }) {
-  const todayISO = toLocalISO(new Date())
+  const today = new Date()
+  const todayISO = toLocalISO(today)
+  const maxDate = new Date(today)
+  maxDate.setDate(today.getDate() + 2)
+  const maxDateISO = toLocalISO(maxDate)
   const futureDays = days.filter((d) => {
     const iso = toLocalISO(d)
-    if (iso < todayISO) return false
+    if (iso < todayISO || iso > maxDateISO) return false
     const dow = d.getDay()
     const config = logisticsConfig.find((c) => c.day_of_week === dow)
     return config?.is_operational ?? false
@@ -83,7 +99,6 @@ function WeekSelector({
       {futureDays.map((day) => {
         const iso = toLocalISO(day)
         const isSelected = iso === selectedDate
-        const isToday = iso === todayISO
         const dow = day.getDay()
         const config = logisticsConfig.find((c) => c.day_of_week === dow)
         const operative = config?.is_operational ?? false
@@ -98,8 +113,6 @@ function WeekSelector({
                 ? 'bg-teal text-carbon'
                 : !operative
                 ? 'text-cream/20'
-                : isToday
-                ? 'text-cream bg-surface'
                 : 'text-cream/70 hover:bg-surface'
             }`}
           >

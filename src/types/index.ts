@@ -1,6 +1,7 @@
 export type AdminRole = 'SUPER_ADMIN' | 'LOGISTICS' | 'KITCHEN'
 export type DishCategory = 'MAIN' | 'DESSERT' | 'SNACK' | 'BEVERAGE' | (string & {})
 export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'DELIVERED' | 'CANCELLED'
+export type DeliveryStatus = 'EMBOLSADO' | 'ENTREGADO' | 'AUSENTE' | 'RECHAZADO'
 export type NotificationStatus = 'SENT' | 'DELIVERED' | 'READ' | 'FAILED'
 
 export interface AdminUser {
@@ -53,7 +54,6 @@ export interface DailyMenu {
   id: string
   date: string
   dish_id: string
-  stock_limit: number | null
   created_at: string
   dish?: Dish
 }
@@ -72,6 +72,7 @@ export interface Order {
   date: string
   status: OrderStatus
   packed_at: string | null
+  delivery_status: DeliveryStatus | null
   dish_name: string | null
   dish_price: number | null
   created_at: string

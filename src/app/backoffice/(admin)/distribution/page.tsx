@@ -16,7 +16,7 @@ export default async function DistributionPage({ searchParams }: { searchParams:
     supabase
       .from('orders')
       .select(`
-        id, packed_at, dish_name, dish_price,
+        id, packed_at, dish_name, dish_price, delivery_status,
         employee:employees(id, dni, full_name,
           company:companies(id, name)
         ),
@@ -31,6 +31,7 @@ export default async function DistributionPage({ searchParams }: { searchParams:
 
   type OrderRecord = {
     id: string; packed_at: string | null; dish_name: string | null; dish_price: number | null
+    delivery_status: string | null
     employee: { id: string; dni: string; full_name: string; company: { id: string; name: string } | null } | null
     daily_menu: { dish: { id: string; name: string; category: string } | null } | null
   }
@@ -38,6 +39,7 @@ export default async function DistributionPage({ searchParams }: { searchParams:
   const rows = typedOrders.map((o) => ({
     id: o.id,
     packed_at: o.packed_at,
+    delivery_status: o.delivery_status as import('@/types').DeliveryStatus | null,
     employee: o.employee,
     dish: o.daily_menu?.dish ?? null,
     dish_name: o.dish_name as string | null,
