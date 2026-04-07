@@ -2,7 +2,7 @@
 
 import { useState, useTransition, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { addDishToMenu, removeDishFromMenu, updateStockLimit } from '@/app/backoffice/(admin)/menu-planner/actions'
+import { addDishToMenu, removeDishFromMenu } from '@/app/backoffice/(admin)/menu-planner/actions'
 import type { Dish, DailyMenu } from '@/types'
 
 function toLocalISO(d: Date) {
@@ -42,7 +42,6 @@ export function MenuPlannerClient({ allDishes, initialMenus, initialDate }: Prop
   const [viewYear, setViewYear] = useState(() => parseInt(initialDate.split('-')[0]))
   const [viewMonth, setViewMonth] = useState(() => parseInt(initialDate.split('-')[1]) - 1)
   const [isPending, startTransition] = useTransition()
-  const [stockEdits, setStockEdits] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
 
   const supabase = createClient()
@@ -98,17 +97,6 @@ export function MenuPlannerClient({ allDishes, initialMenus, initialDate }: Prop
       if (result?.error) { setError(result.error); return }
       setError(null)
       await fetchMenusForDate(selectedDate)
-    })
-  }
-
-  function handleStockSave(id: string) {
-    const val = stockEdits[id]
-    const parsed = val === '' ? null : parseInt(val)
-    startTransition(async () => {
-      const result = await updateStockLimit(id, parsed)
-      if (result?.error) { setError(result.error); return }
-      setError(null)
-      setStockEdits((e) => { const n = { ...e }; delete n[id]; return n })
     })
   }
 
@@ -191,7 +179,6 @@ export function MenuPlannerClient({ allDishes, initialMenus, initialDate }: Prop
                 {dailyMenus.map((menu) => {
                   const dish = menu.dish
                   if (!dish) return null
-                  const isEditingStock = menu.id in stockEdits
                   return (
                     <div
                       key={menu.id}
@@ -204,39 +191,6 @@ export function MenuPlannerClient({ allDishes, initialMenus, initialDate }: Prop
                       )}
                       <div className="flex-1 min-w-0">
                         <p className="text-sm text-cream font-medium truncate">{dish.name}</p>
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className="text-xs text-cream/40">Stock:</span>
-                          {isEditingStock ? (
-                            <div className="flex items-center gap-1">
-                              <input
-                                type="number"
-                                min="1"
-                                value={stockEdits[menu.id]}
-                                onChange={(e) => setStockEdits((s) => ({ ...s, [menu.id]: e.target.value }))}
-                                className="w-16 bg-surface border border-cream/20 rounded px-2 py-0.5 text-xs text-cream focus:outline-none focus:ring-1 focus:ring-teal"
-                              />
-                              <button
-                                onClick={() => handleStockSave(menu.id)}
-                                className="text-xs text-teal hover:text-teal/70"
-                                disabled={isPending}
-                              >
-                                ✓
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              onClick={() =>
-                                setStockEdits((s) => ({
-                                  ...s,
-                                  [menu.id]: menu.stock_limit?.toString() ?? '',
-                                }))
-                              }
-                              className="text-xs text-cream/60 hover:text-teal transition-colors"
-                            >
-                              {menu.stock_limit ?? 'ilimitado'}
-                            </button>
-                          )}
-                        </div>
                       </div>
                       <button
                         onClick={() => handleRemove(menu.id)}

@@ -24,12 +24,3 @@ export async function removeDishFromMenu(id: string) {
   revalidatePath('/backoffice/menu-planner')
 }
 
-export async function updateStockLimit(id: string, stock_limit: number | null) {
-  const supabase = await createClient()
-  const { error } = await supabase
-    .from('daily_menus')
-    .update({ stock_limit })
-    .eq('id', id)
-  if (error) return { error: 'Error al actualizar el stock. Intentá de nuevo.' }
-  revalidatePath('/backoffice/menu-planner')
-}

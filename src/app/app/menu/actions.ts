@@ -9,31 +9,42 @@ function toLocalISO(d: Date) {
 
 // Rule 5: Validate cutoff server-side
 async function assertBeforeCutoff(date: string, supabase: Awaited<ReturnType<typeof createClient>>): Promise<string | null> {
-  const todayISO = toLocalISO(new Date())
+  const today = new Date()
+  const todayISO = toLocalISO(today)
 
+  // Block past dates
   if (date < todayISO) {
     return 'No podés modificar pedidos de días anteriores.'
   }
-  if (date > todayISO) return null // future dates always allowed
 
-  // Today — check cutoff for this day of week
-  const dayOfWeek = new Date().getDay()
-  const { data: config } = await supabase
-    .from('logistics_config')
-    .select('cutoff_time, is_operational')
-    .eq('day_of_week', dayOfWeek)
-    .single()
-
-  if (!config || !config.is_operational) {
-    return 'Este día no es operativo.'
+  // Block dates beyond today + 2 days
+  const maxDate = new Date(today)
+  maxDate.setDate(today.getDate() + 2)
+  const maxDateISO = toLocalISO(maxDate)
+  if (date > maxDateISO) {
+    return 'Solo podés pedir con hasta 2 días de antelación.'
   }
 
-  const [h, m] = (config.cutoff_time as string).split(':').map(Number)
-  const cutoff = new Date()
-  cutoff.setHours(h, m, 0, 0)
+  // Today — check cutoff for this day of week
+  if (date === todayISO) {
+    const dayOfWeek = new Date().getDay()
+    const { data: config } = await supabase
+      .from('logistics_config')
+      .select('cutoff_time, is_operational')
+      .eq('day_of_week', dayOfWeek)
+      .single()
 
-  if (new Date() >= cutoff) {
-    return `El horario de corte (${(config.cutoff_time as string).slice(0, 5)}) ya pasó. No podés modificar tu pedido.`
+    if (!config || !config.is_operational) {
+      return 'Este día no es operativo.'
+    }
+
+    const [h, m] = (config.cutoff_time as string).split(':').map(Number)
+    const cutoff = new Date()
+    cutoff.setHours(h, m, 0, 0)
+
+    if (new Date() >= cutoff) {
+      return `El horario de corte (${(config.cutoff_time as string).slice(0, 5)}) ya pasó. No podés modificar tu pedido.`
+    }
   }
 
   return null
