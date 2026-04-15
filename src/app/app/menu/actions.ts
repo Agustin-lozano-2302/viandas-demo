@@ -102,8 +102,32 @@ export async function confirmOrder(date: string, dailyMenuIds: string[]) {
 
   if (insertRows.length > 0) {
     const { error } = await supabase.from('orders').insert(insertRows)
-    if (error) return { error: 'Error al confirmar el pedido. Intentá de nuevo.' }
+    if (error) {
+      if (error.message.includes('Sin stock')) return { error: 'Uno de los platos ya no tiene stock disponible.' }
+      return { error: 'Error al confirmar el pedido. Intentá de nuevo.' }
+    }
   }
+
+  revalidatePath('/app/menu')
+  revalidatePath('/app/my-week')
+}
+
+export async function cancelOrder(date: string, dailyMenuId: string) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'No autenticado.' }
+
+  const cutoffError = await assertBeforeCutoff(date, supabase)
+  if (cutoffError) return { error: cutoffError }
+
+  const { error } = await supabase
+    .from('orders')
+    .delete()
+    .eq('employee_id', user.id)
+    .eq('date', date)
+    .eq('daily_menu_id', dailyMenuId)
+
+  if (error) return { error: 'Error al cancelar el pedido. Intentá de nuevo.' }
 
   revalidatePath('/app/menu')
   revalidatePath('/app/my-week')

@@ -9,12 +9,14 @@ interface Props {
   isOrdered: boolean
   canOrder: boolean
   loading: boolean
+  cancelLoading?: boolean
   error?: string | null
   onConfirm: () => void
+  onCancel?: () => void
   onClose: () => void
 }
 
-export function DetailBottomSheet({ dish, isOrdered, canOrder, loading, error, onConfirm, onClose }: Props) {
+export function DetailBottomSheet({ dish, isOrdered, canOrder, loading, cancelLoading, error, onConfirm, onCancel, onClose }: Props) {
   const [mounted, setMounted] = useState(false)
   const [visible, setVisible] = useState(false)
 
@@ -150,34 +152,44 @@ export function DetailBottomSheet({ dish, isOrdered, canOrder, loading, error, o
         {/* Fixed action buttons */}
         <div className="absolute inset-x-0 bottom-0 bg-surface border-t border-cream/10 px-5 py-4 flex flex-col gap-3">
           {error && (
-            <p className="text-sm text-terracota bg-terracota/10 border border-terracota/30 px-3 py-2 rounded-xl text-center">
+            <p className="text-sm font-semibold text-terracota bg-terracota/10 border border-terracota/30 px-3 py-2 rounded-xl text-center">
               {error}
             </p>
           )}
           <div className="flex gap-3">
-          <button
-            onClick={onClose}
-            className="flex-1 py-3 rounded-2xl border border-cream/20 text-cream/60 text-sm font-medium hover:border-cream/40 transition-colors"
-          >
-            Cerrar
-          </button>
-
-          {isOrdered ? (
-            <div className="flex-1 py-3 rounded-2xl bg-teal/10 border border-teal/30 flex items-center justify-center gap-2">
-              <svg viewBox="0 0 16 16" fill="currentColor" className="w-4 h-4 text-teal">
-                <path fillRule="evenodd" d="M12.416 3.376a.75.75 0 0 1 .208 1.04l-5 7.5a.75.75 0 0 1-1.154.114l-3-3a.75.75 0 0 1 1.06-1.06l2.353 2.353 4.493-6.74a.75.75 0 0 1 1.04-.207Z" />
-              </svg>
-              <span className="text-sm font-semibold text-teal">Pedido confirmado</span>
-            </div>
-          ) : (
             <button
-              onClick={onConfirm}
-              disabled={!canOrder || loading}
-              className="flex-1 py-3 rounded-2xl bg-teal text-carbon text-sm font-semibold hover:bg-teal/80 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              onClick={onClose}
+              className="flex-1 py-3 rounded-2xl border border-cream/20 text-cream/60 text-sm font-medium hover:border-cream/40 transition-colors"
             >
-              {loading ? 'Confirmando...' : !canOrder ? 'Fuera de horario' : 'Confirmar pedido'}
+              Cerrar
             </button>
-          )}
+
+            {isOrdered ? (
+              onCancel && canOrder ? (
+                <button
+                  onClick={onCancel}
+                  disabled={cancelLoading}
+                  className="flex-1 py-3 rounded-2xl bg-terracota/10 border border-terracota/40 text-terracota text-sm font-semibold hover:bg-terracota/20 transition-colors disabled:opacity-40"
+                >
+                  {cancelLoading ? 'Cancelando...' : 'Cancelar pedido'}
+                </button>
+              ) : (
+                <div className="flex-1 py-3 rounded-2xl bg-teal/10 border border-teal/30 flex items-center justify-center gap-2">
+                  <svg viewBox="0 0 16 16" fill="currentColor" className="w-4 h-4 text-teal">
+                    <path fillRule="evenodd" d="M12.416 3.376a.75.75 0 0 1 .208 1.04l-5 7.5a.75.75 0 0 1-1.154.114l-3-3a.75.75 0 0 1 1.06-1.06l2.353 2.353 4.493-6.74a.75.75 0 0 1 1.04-.207Z" />
+                  </svg>
+                  <span className="text-sm font-semibold text-teal">Pedido confirmado</span>
+                </div>
+              )
+            ) : (
+              <button
+                onClick={onConfirm}
+                disabled={!canOrder || loading}
+                className="flex-1 py-3 rounded-2xl bg-teal text-carbon text-sm font-semibold hover:bg-teal/80 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {loading ? 'Confirmando...' : !canOrder ? 'Fuera de horario' : 'Confirmar pedido'}
+              </button>
+            )}
           </div>
         </div>
       </div>

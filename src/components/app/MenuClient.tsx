@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { confirmOrder } from '@/app/app/menu/actions'
+import { confirmOrder, cancelOrder } from '@/app/app/menu/actions'
 import { DetailBottomSheet } from './DetailBottomSheet'
 import { SkeletonSection } from './SkeletonCard'
 import type { Dish, DailyMenu, LogisticsConfig } from '@/types'
@@ -284,9 +284,13 @@ export function MenuClient({
   const [weekOrderDates, setWeekOrderDates] = useState(initialWeekOrderDates)
   const [loading, setLoading] = useState(false)
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
+  const [cancellingId, setCancellingId] = useState<string | null>(null)
   const [detailMenu, setDetailMenu] = useState<(DailyMenu & { dish: Dish }) | null>(null)
   const [showSuccessModal, setShowSuccessModal] = useState(false)
   const [confirmedDish, setConfirmedDish] = useState<{ dish: Dish; date: string } | null>(null)
+  const [showChangeConfirm, setShowChangeConfirm] = useState(false)
+  const [menuSearch, setMenuSearch] = useState('')
+  const [menuCatFilter, setMenuCatFilter] = useState('ALL')
 
   const supabase = createClient()
   const canEdit = isEditable(selectedDate, logisticsConfig)
@@ -294,6 +298,8 @@ export function MenuClient({
   const handleDayChange = useCallback(async (date: string) => {
     if (date === selectedDate) return
     setSelectedDate(date)
+    setMenuSearch('')
+    setMenuCatFilter('ALL')
     setLoading(true)
 
     const [{ data: newMenus }, { data: newOrders }] = await Promise.all([
@@ -311,6 +317,42 @@ export function MenuClient({
   }, [selectedDate, employeeId])
 
   const [orderError, setOrderError] = useState<string | null>(null)
+
+  // Detect if confirming would replace an existing order in the same category
+  const isChangingOrder = detailMenu
+    ? !orderedMenuIds.includes(detailMenu.id) &&
+      menus.some((m) => orderedMenuIds.includes(m.id) && m.dish.category === detailMenu.dish.category)
+    : false
+
+  function handleConfirmOrAsk() {
+    if (isChangingOrder) {
+      setShowChangeConfirm(true)
+    } else {
+      handleConfirm()
+    }
+  }
+
+  async function handleCancel() {
+    if (!detailMenu) return
+    const menuId = detailMenu.id
+    setCancellingId(menuId)
+    setOrderError(null)
+    try {
+      const result = await cancelOrder(selectedDate, menuId)
+      if (result?.error) {
+        setOrderError(result.error)
+        return
+      }
+      const remaining = orderedMenuIds.filter((id) => id !== menuId)
+      setOrderedMenuIds(remaining)
+      if (remaining.length === 0) {
+        setWeekOrderDates((prev) => prev.filter((d) => d !== selectedDate))
+      }
+      setDetailMenu(null)
+    } finally {
+      setCancellingId(null)
+    }
+  }
 
   async function handleConfirm() {
     if (!detailMenu) return
@@ -341,8 +383,13 @@ export function MenuClient({
     }
   }
 
-  const mainMenus = menus.filter((m) => m.dish.category === 'MAIN')
-  const dessertMenus = menus.filter((m) => m.dish.category === 'DESSERT')
+  const filteredMenus = menus.filter((m) => {
+    const matchSearch = m.dish.name.toLowerCase().includes(menuSearch.toLowerCase())
+    const matchCat = menuCatFilter === 'ALL' || m.dish.category === menuCatFilter
+    return matchSearch && matchCat
+  })
+  const mainMenus = filteredMenus.filter((m) => m.dish.category === 'MAIN')
+  const dessertMenus = filteredMenus.filter((m) => m.dish.category === 'DESSERT')
 
   const greeting = (() => {
     const h = new Date().getHours()
@@ -383,6 +430,39 @@ export function MenuClient({
             logisticsConfig={logisticsConfig}
             onSelect={handleDayChange}
           />
+        </div>
+      </div>
+
+      {/* Search + filter */}
+      <div className="bg-surface border-b border-cream/10 px-4 py-3 shrink-0">
+        <div className="max-w-3xl mx-auto flex gap-2 items-center">
+          <div className="relative flex-1">
+            <svg viewBox="0 0 20 20" fill="currentColor" className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-cream/30 pointer-events-none">
+              <path fillRule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clipRule="evenodd" />
+            </svg>
+            <input
+              type="text"
+              placeholder="Buscar plato..."
+              value={menuSearch}
+              onChange={(e) => setMenuSearch(e.target.value)}
+              className="w-full pl-9 pr-3 py-2 bg-carbon border border-cream/20 rounded-xl text-sm text-cream placeholder:text-cream/30 focus:outline-none focus:border-teal/50"
+            />
+          </div>
+          <div className="flex gap-1.5">
+            {([['ALL', 'Todos'], ['MAIN', 'Principal'], ['DESSERT', 'Postre']] as const).map(([val, label]) => (
+              <button
+                key={val}
+                onClick={() => setMenuCatFilter(val)}
+                className={`px-3 py-2 rounded-xl text-xs border transition-colors shrink-0 ${
+                  menuCatFilter === val
+                    ? 'bg-teal text-carbon border-teal font-semibold'
+                    : 'border-cream/20 text-cream/60 hover:border-cream/40'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -504,14 +584,41 @@ export function MenuClient({
         </div>
       )}
 
+      {/* Change order confirmation modal */}
+      {showChangeConfirm && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowChangeConfirm(false)} />
+          <div className="relative bg-surface border border-cream/10 rounded-2xl p-6 w-full max-w-sm shadow-2xl">
+            <h2 className="text-cream font-semibold mb-2">¿Cambiar pedido?</h2>
+            <p className="text-sm text-cream/50 mb-5">¿Estás seguro de cambiar tu pedido? El plato anterior será reemplazado.</p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowChangeConfirm(false)}
+                className="flex-1 py-2.5 rounded-lg text-sm border border-cream/20 text-cream/60 hover:text-cream transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={() => { setShowChangeConfirm(false); handleConfirm() }}
+                className="flex-1 py-2.5 rounded-lg text-sm bg-teal text-carbon font-semibold hover:bg-teal/80 transition-colors"
+              >
+                Cambiar pedido
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Detail bottom sheet */}
       <DetailBottomSheet
         dish={detailMenu?.dish ?? null}
         isOrdered={detailMenu ? orderedMenuIds.includes(detailMenu.id) : false}
         canOrder={canEdit}
         loading={detailMenu ? confirmingId === detailMenu.id : false}
+        cancelLoading={detailMenu ? cancellingId === detailMenu.id : false}
         error={orderError}
-        onConfirm={handleConfirm}
+        onConfirm={handleConfirmOrAsk}
+        onCancel={handleCancel}
         onClose={() => { setDetailMenu(null); setOrderError(null) }}
       />
     </div>

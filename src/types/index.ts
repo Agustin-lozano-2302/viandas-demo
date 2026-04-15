@@ -46,6 +46,7 @@ export interface Dish {
   protein_pct: number
   vegetables_pct: number
   carbs_pct: number
+  inventory: number
   deleted_at: string | null
   created_at: string
 }

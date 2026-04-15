@@ -70,8 +70,8 @@ export async function addEmployee(company_id: string, dni: string, full_name: st
 }
 
 export async function toggleEmployeeActive(id: string, active: boolean) {
-  const supabase = await createClient()
-  const { error } = await supabase.from('employees').update({ active }).eq('id', id)
+  const adminClient = createAdminClient()
+  const { error } = await adminClient.from('employees').update({ active }).eq('id', id)
   if (error) return { error: 'Error al actualizar el estado del empleado.' }
   revalidatePath('/backoffice/companies')
 }

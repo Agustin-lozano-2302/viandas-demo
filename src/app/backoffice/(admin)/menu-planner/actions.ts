@@ -23,4 +23,3 @@ export async function removeDishFromMenu(id: string) {
   if (error) return { error: 'Error al quitar el plato del menú. Intentá de nuevo.' }
   revalidatePath('/backoffice/menu-planner')
 }
-
