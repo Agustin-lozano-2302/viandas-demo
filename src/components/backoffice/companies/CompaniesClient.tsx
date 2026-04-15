@@ -18,6 +18,7 @@ export function CompaniesClient({ companies }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
+  const [activeFilter, setActiveFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL')
 
   function copyCode(code: string) {
     navigator.clipboard.writeText(code)
@@ -77,7 +78,7 @@ export function CompaniesClient({ companies }: Props) {
   return (
     <div>
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-4">
         <div>
           <h1 className="text-xl font-bold text-cream">Empresas</h1>
           <p className="text-sm text-cream/50">{companies.length} empresas registradas</p>
@@ -88,6 +89,23 @@ export function CompaniesClient({ companies }: Props) {
         >
           + Nueva empresa
         </button>
+      </div>
+
+      {/* Filter pills */}
+      <div className="flex gap-2 mb-5">
+        {([['ALL', 'Todas'], ['ACTIVE', 'Activas'], ['INACTIVE', 'Inactivas']] as const).map(([val, label]) => (
+          <button
+            key={val}
+            onClick={() => setActiveFilter(val)}
+            className={`px-3 py-1.5 rounded-lg text-sm border transition-colors ${
+              activeFilter === val
+                ? 'bg-teal text-carbon border-teal font-semibold'
+                : 'border-cream/20 text-cream/60 hover:border-cream/40'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
       {/* New company modal */}
@@ -105,7 +123,7 @@ export function CompaniesClient({ companies }: Props) {
               onKeyDown={(e) => e.key === 'Enter' && handleCreateCompany()}
               className="w-full bg-carbon border border-cream/20 rounded-lg px-3 py-2 text-sm text-cream placeholder-cream/30 focus:outline-none focus:ring-2 focus:ring-teal mb-4"
             />
-            {error && <p className="text-xs text-terracota mb-3">{error}</p>}
+            {error && <p className="text-xs font-semibold text-terracota mb-3">{error}</p>}
             <div className="flex gap-3">
               <button
                 onClick={() => setShowNewCompany(false)}
@@ -132,7 +150,7 @@ export function CompaniesClient({ companies }: Props) {
           <div className="relative bg-surface border border-cream/10 rounded-2xl p-6 w-full max-w-sm shadow-2xl">
             <h2 className="text-cream font-semibold mb-2">¿Eliminar empleado?</h2>
             <p className="text-sm text-cream/50 mb-5">Esta acción no se puede deshacer. Se eliminará el usuario y su acceso.</p>
-            {error && <p className="text-xs text-terracota mb-3">{error}</p>}
+            {error && <p className="text-xs font-semibold text-terracota mb-3">{error}</p>}
             <div className="flex gap-3">
               <button
                 onClick={() => { setConfirmDelete(null); setError(null) }}
@@ -154,7 +172,11 @@ export function CompaniesClient({ companies }: Props) {
 
       {/* Companies list */}
       <div className="flex flex-col gap-3">
-        {companies.map((company) => {
+        {companies.filter((c) => {
+          if (activeFilter === 'ACTIVE') return c.active
+          if (activeFilter === 'INACTIVE') return !c.active
+          return true
+        }).map((company) => {
           const isExpanded = expandedId === company.id
           return (
             <div key={company.id} className="bg-surface border border-cream/10 rounded-xl overflow-hidden">
@@ -225,6 +247,7 @@ export function CompaniesClient({ companies }: Props) {
                           <div className="flex-1 flex items-center gap-3 min-w-0">
                             <div className="min-w-0">
                               <span className="text-sm text-cream block truncate">{emp.full_name}</span>
+                              <span className="text-xs text-cream/30">···{emp.dni.slice(-3)}</span>
                             </div>
                             {!emp.active && (
                               <span className="text-xs px-1.5 py-0.5 rounded-full bg-terracota/15 text-terracota shrink-0">Bloqueado</span>
@@ -268,10 +291,16 @@ export function CompaniesClient({ companies }: Props) {
           )
         })}
 
-        {companies.length === 0 && (
+        {companies.filter((c) => {
+          if (activeFilter === 'ACTIVE') return c.active
+          if (activeFilter === 'INACTIVE') return !c.active
+          return true
+        }).length === 0 && (
           <div className="text-center py-16 text-cream/30">
-            <p>No hay empresas registradas aún.</p>
-            <p className="text-sm mt-1">Creá la primera empresa para comenzar.</p>
+            {companies.length === 0
+              ? <><p>No hay empresas registradas aún.</p><p className="text-sm mt-1">Creá la primera empresa para comenzar.</p></>
+              : <p>No hay empresas {activeFilter === 'ACTIVE' ? 'activas' : 'inactivas'}.</p>
+            }
           </div>
         )}
       </div>

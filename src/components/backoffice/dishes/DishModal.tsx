@@ -7,8 +7,8 @@ import { createDish, updateDish } from '@/app/backoffice/(admin)/dishes/actions'
 import type { Dish, DishCategory } from '@/types'
 
 const ALLERGENS = [
-  'Gluten', 'Lácteos', 'Huevo', 'Mariscos', 'Frutos secos',
-  'Soja', 'Apio', 'Mostaza', 'Sésamo', 'Sulfitos',
+  'Lácteos', 'Huevo', 'Mariscos', 'Frutos secos', 'Soja',
+  'Sin tacc', 'Vegetariano', 'Vegano', 'Keto', 'Sin lactosa', 'Raw food', 'Sibo',
 ]
 
 interface DishModalProps {
@@ -80,6 +80,11 @@ export function DishModal({ dish, onClose }: DishModalProps) {
   async function handlePhotoUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
+    if (file.size > 1 * 1024 * 1024) {
+      setError('La imagen no puede superar 1 MB.')
+      e.target.value = ''
+      return
+    }
     setUploading(true)
     const supabase = createClient()
     const ext = file.name.split('.').pop()
@@ -391,7 +396,7 @@ export function DishModal({ dish, onClose }: DishModalProps) {
           </div>
 
           {error && (
-            <p className="text-sm text-terracota bg-terracota/10 border border-terracota/30 px-3 py-2 rounded-lg">
+            <p className="text-sm font-semibold text-terracota bg-terracota/10 border border-terracota/30 px-3 py-2 rounded-lg">
               {error}
             </p>
           )}
