@@ -3,6 +3,14 @@ import { LogisticsClient } from '@/components/backoffice/logistics/LogisticsClie
 
 export default async function LogisticsPage() {
   const supabase = await createClient()
-  const { data: configs } = await supabase.from('logistics_config').select('*').order('day_of_week')
-  return <LogisticsClient configs={configs ?? []} />
+  const [{ data: configs }, { data: globalSettings }] = await Promise.all([
+    supabase.from('logistics_config').select('*').order('day_of_week'),
+    supabase.from('global_settings').select('*').single(),
+  ])
+  return (
+    <LogisticsClient
+      configs={configs ?? []}
+      bookingWindowDays={globalSettings?.booking_window_days ?? 2}
+    />
+  )
 }

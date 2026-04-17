@@ -1,21 +1,74 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState, useTransition, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import { registerEmployee } from './actions'
+
+const REGISTER_TIPS = [
+  { label: 'DNI', text: '6 a 8 dígitos, sin puntos ni guiones.' },
+  { label: 'Nombre', text: 'Tu nombre completo tal como aparece en tu documento.' },
+  { label: 'Código de empresa', text: 'Lo provee tu empresa al incorporarte. Letras y números, sin espacios.' },
+  { label: 'Contraseña', text: 'Mínimo 6 caracteres. Podés usar letras, números y símbolos.' },
+  { label: '¿Ya tenés cuenta?', text: 'No te registres de nuevo — iniciá sesión con tu DNI y contraseña.' },
+]
+
+function HelpTooltip() {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    function onClickOutside(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', onClickOutside)
+    return () => document.removeEventListener('mousedown', onClickOutside)
+  }, [open])
+
+  return (
+    <div ref={ref} className="relative inline-flex items-center">
+   
+
+      {open && (
+        <div className="absolute left-1/2 -translate-x-1/2 bottom-7 w-64 bg-surface border border-cream/15 rounded-xl shadow-xl p-3 z-50 text-left">
+          {/* arrow */}
+          <div className="absolute left-1/2 -translate-x-1/2 -bottom-1.5 w-3 h-3 bg-surface border-b border-r border-cream/15 rotate-45" />
+          <p className="text-xs font-semibold text-cream/60 uppercase tracking-wider mb-2">Instrucciones</p>
+          <ul className="flex flex-col gap-2">
+            {REGISTER_TIPS.map((t) => (
+              <li key={t.label}>
+                <span className="text-xs font-semibold text-teal">{t.label}: </span>
+                <span className="text-xs text-cream/60">{t.text}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  )
+}
 
 export default function RegisterPage() {
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  const [isGenericError, setIsGenericError] = useState(false)
+
+  // Errors that are generic/unexpected (show the ? helper)
+  const GENERIC_ERRORS = [
+    'No se pudo crear la cuenta. Intentá de nuevo.',
+    'No se pudo crear el perfil. Intentá de nuevo.',
+  ]
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setError(null)
+    setIsGenericError(false)
     const formData = new FormData(e.currentTarget)
     startTransition(async () => {
       const result = await registerEmployee(formData)
       if (result?.error) {
         setError(result.error)
+        setIsGenericError(GENERIC_ERRORS.includes(result.error))
       }
     })
   }
@@ -28,7 +81,10 @@ export default function RegisterPage() {
         <h1 className="font-serif text-2xl font-bold text-cream leading-tight">
           viandas <span className="text-teal">corp</span>
         </h1>
-        <p className="text-cream/50 text-sm mt-1">Ingresá el código de tu empresa para registrarte</p>
+        <div className="flex items-center justify-center gap-1.5 mt-1">
+          <p className="text-cream/50 text-sm">Creá tu cuenta</p>
+          <HelpTooltip />
+        </div>
       </div>
 
       <div className="w-full max-w-sm bg-surface rounded-2xl p-5 border border-cream/10 shadow-xl">
@@ -47,6 +103,7 @@ export default function RegisterPage() {
               className="w-full bg-carbon border border-cream/20 rounded-xl px-4 py-2.5 text-base text-cream placeholder-cream/30 focus:outline-none focus:ring-2 focus:ring-teal"
               placeholder="12345678"
             />
+            <p className="text-xs text-cream/30 mt-1">6 a 8 dígitos, sin puntos ni guiones.</p>
           </div>
 
           {/* Full name */}
@@ -103,9 +160,14 @@ export default function RegisterPage() {
           </div>
 
           {error && (
-            <p className="text-sm text-terracota bg-terracota/10 border border-terracota/30 px-3 py-2 rounded-xl text-center">
-              {error}
-            </p>
+            <div className="flex items-start gap-2 bg-terracota/10 border border-terracota/30 px-3 py-2.5 rounded-xl">
+              <p className="text-sm text-terracota text-center flex-1">{error}</p>
+              {isGenericError && (
+                <div className="shrink-0 mt-0.5">
+                  <HelpTooltip />
+                </div>
+              )}
+            </div>
           )}
 
           <button

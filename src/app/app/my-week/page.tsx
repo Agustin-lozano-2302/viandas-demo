@@ -3,8 +3,10 @@ import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 import type { LogisticsConfig } from '@/types'
 
-function toLocalISO(d: Date) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const TZ = 'America/Argentina/Buenos_Aires'
+
+function toLocalISO(d: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d)
 }
 
 function getWeekDays(ref: Date): Date[] {
@@ -20,17 +22,37 @@ function getWeekDays(ref: Date): Date[] {
   })
 }
 
+function nowInTZ(): { h: number; m: number; s: number; dayOfWeek: number } {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: TZ,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    weekday: 'short',
+    hour12: false,
+  }).formatToParts(new Date())
+  const get = (type: string) => parseInt(parts.find((p) => p.type === type)!.value)
+  const weekdayStr = parts.find((p) => p.type === 'weekday')!.value
+  const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+  return {
+    h: get('hour'),
+    m: get('minute'),
+    s: get('second'),
+    dayOfWeek: weekdays.indexOf(weekdayStr),
+  }
+}
+
 function isEditable(dateISO: string, logisticsConfig: LogisticsConfig[]): boolean {
   const todayISO = toLocalISO(new Date())
   if (dateISO < todayISO) return false
   if (dateISO > todayISO) return true
-  const dayOfWeek = new Date().getDay()
+  const { dayOfWeek, h: curH, m: curM, s: curS } = nowInTZ()
   const config = logisticsConfig.find((c) => c.day_of_week === dayOfWeek)
   if (!config || !config.is_operational) return false
-  const [h, m] = config.cutoff_time.split(':').map(Number)
-  const cutoff = new Date()
-  cutoff.setHours(h, m, 0, 0)
-  return new Date() < cutoff
+  const [ch, cm] = config.cutoff_time.split(':').map(Number)
+  const currentSeconds = curH * 3600 + curM * 60 + curS
+  const cutoffSeconds = ch * 3600 + cm * 60
+  return currentSeconds < cutoffSeconds
 }
 
 const DAY_LONG = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']

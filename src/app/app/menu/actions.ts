@@ -3,46 +3,79 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 
-function toLocalISO(d: Date) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const TZ = 'America/Argentina/Buenos_Aires'
+
+function toLocalISO(d: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d)
+}
+
+function nowInTZ(): { h: number; m: number; s: number; dayOfWeek: number } {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: TZ,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    weekday: 'short',
+    hour12: false,
+  }).formatToParts(new Date())
+  const get = (type: string) => parseInt(parts.find((p) => p.type === type)!.value)
+  const weekdayStr = parts.find((p) => p.type === 'weekday')!.value
+  const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+  return {
+    h: get('hour'),
+    m: get('minute'),
+    s: get('second'),
+    dayOfWeek: weekdays.indexOf(weekdayStr),
+  }
 }
 
 // Rule 5: Validate cutoff server-side
 async function assertBeforeCutoff(date: string, supabase: Awaited<ReturnType<typeof createClient>>): Promise<string | null> {
-  const today = new Date()
-  const todayISO = toLocalISO(today)
+  const todayISO = toLocalISO(new Date())
 
-  // Block past dates
-  if (date < todayISO) {
-    return 'No podés modificar pedidos de días anteriores.'
-  }
+  if (date < todayISO) return 'No podés modificar pedidos de días anteriores.'
 
-  // Block dates beyond today + 2 days
-  const maxDate = new Date(today)
-  maxDate.setDate(today.getDate() + 2)
-  const maxDateISO = toLocalISO(maxDate)
-  if (date > maxDateISO) {
-    return 'Solo podés pedir con hasta 2 días de antelación.'
-  }
+  // Fetch settings and logistics config in parallel
+  const [{ data: globalSettings }, { data: allConfigs }] = await Promise.all([
+    supabase.from('global_settings').select('booking_window_days').single(),
+    supabase.from('logistics_config').select('day_of_week, is_operational, cutoff_time'),
+  ])
 
-  // Today — check cutoff for this day of week
-  if (date === todayISO) {
-    const dayOfWeek = new Date().getDay()
-    const { data: config } = await supabase
-      .from('logistics_config')
-      .select('cutoff_time, is_operational')
-      .eq('day_of_week', dayOfWeek)
-      .single()
+  const bookingWindowDays = globalSettings?.booking_window_days ?? 2
 
-    if (!config || !config.is_operational) {
-      return 'Este día no es operativo.'
+  // Find the calendar date of the N-th operational day from today (same logic as client)
+  const operationalDows = new Set(
+    (allConfigs ?? []).filter((c) => c.is_operational).map((c) => c.day_of_week)
+  )
+  let opCount = 0
+  const cursor = new Date()
+  cursor.setHours(0, 0, 0, 0)
+  let maxAllowedISO = todayISO
+  for (let i = 0; i < 60; i++) {
+    if (operationalDows.has(cursor.getDay())) {
+      opCount++
+      maxAllowedISO = toLocalISO(cursor)
+      if (opCount >= bookingWindowDays) break
     }
+    cursor.setDate(cursor.getDate() + 1)
+  }
 
-    const [h, m] = (config.cutoff_time as string).split(':').map(Number)
-    const cutoff = new Date()
-    cutoff.setHours(h, m, 0, 0)
+  if (date > maxAllowedISO) {
+    return `Solo podés pedir con hasta ${bookingWindowDays} ${bookingWindowDays === 1 ? 'día operativo' : 'días operativos'} de antelación.`
+  }
 
-    if (new Date() >= cutoff) {
+  // Today — check cutoff
+  if (date === todayISO) {
+    const { dayOfWeek, h: curH, m: curM, s: curS } = nowInTZ()
+    const config = (allConfigs ?? []).find((c) => c.day_of_week === dayOfWeek)
+
+    if (!config || !config.is_operational) return 'Este día no es operativo.'
+
+    const [ch, cm] = (config.cutoff_time as string).split(':').map(Number)
+    const currentSeconds = curH * 3600 + curM * 60 + curS
+    const cutoffSeconds = ch * 3600 + cm * 60
+
+    if (currentSeconds >= cutoffSeconds) {
       return `El horario de corte (${(config.cutoff_time as string).slice(0, 5)}) ya pasó. No podés modificar tu pedido.`
     }
   }

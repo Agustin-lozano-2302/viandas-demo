@@ -13,27 +13,12 @@ function toLocalISO(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-function getWeekDays(ref: Date): Date[] {
-  const day = ref.getDay()
-  const diff = day === 0 ? -6 : 1 - day
-  const monday = new Date(ref)
-  monday.setDate(ref.getDate() + diff)
-  monday.setHours(0, 0, 0, 0)
-  return Array.from({ length: 10 }, (_, i) => {
-    const d = new Date(monday)
-    d.setDate(monday.getDate() + i)
-    return d
-  })
-}
 
-function isEditable(dateISO: string, logisticsConfig: LogisticsConfig[]): boolean {
+function isEditable(dateISO: string, logisticsConfig: LogisticsConfig[], allowedDates: Set<string>): boolean {
   const today = new Date()
   const todayISO = toLocalISO(today)
-  const maxDate = new Date(today)
-  maxDate.setDate(today.getDate() + 2)
-  const maxDateISO = toLocalISO(maxDate)
 
-  if (dateISO < todayISO || dateISO > maxDateISO) return false
+  if (dateISO < todayISO || !allowedDates.has(dateISO)) return false
 
   // Today — check cutoff
   if (dateISO === todayISO) {
@@ -46,9 +31,7 @@ function isEditable(dateISO: string, logisticsConfig: LogisticsConfig[]): boolea
     return new Date() < cutoff
   }
 
-  const dayOfWeek = new Date(dateISO + 'T00:00:00').getDay()
-  const config = logisticsConfig.find((c) => c.day_of_week === dayOfWeek)
-  return config?.is_operational ?? false
+  return true
 }
 
 const DAY_SHORT = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
@@ -60,6 +43,7 @@ interface Props {
   fullName: string
   companyName: string
   logisticsConfig: LogisticsConfig[]
+  bookingWindowDays: number
   initialDate: string
   initialMenus: (DailyMenu & { dish: Dish })[]
   initialOrderedMenuIds: string[]
@@ -81,14 +65,7 @@ function WeekSelector({
   logisticsConfig: LogisticsConfig[]
   onSelect: (iso: string) => void
 }) {
-  const today = new Date()
-  const todayISO = toLocalISO(today)
-  const maxDate = new Date(today)
-  maxDate.setDate(today.getDate() + 2)
-  const maxDateISO = toLocalISO(maxDate)
   const futureDays = days.filter((d) => {
-    const iso = toLocalISO(d)
-    if (iso < todayISO || iso > maxDateISO) return false
     const dow = d.getDay()
     const config = logisticsConfig.find((c) => c.day_of_week === dow)
     return config?.is_operational ?? false
@@ -169,7 +146,7 @@ function DishCard({
 
       {/* Photo */}
       <div className="aspect-4/3 bg-carbon overflow-hidden">
-        <img src={dish.photo_url || ''} alt={dish.name} className="w-full h-full object-cover" />
+        {dish.photo_url && <img src={dish.photo_url} alt={dish.name} className="w-full h-full object-cover" />}
       </div>
 
       {/* Info */}
@@ -222,7 +199,7 @@ function DishCardDesktop({
     >
       {/* Photo */}
       <div className="w-28 h-24 shrink-0 bg-carbon overflow-hidden">
-        <img src={dish.photo_url || ''} alt={dish.name} className="w-full h-full object-cover" />
+        {dish.photo_url && <img src={dish.photo_url} alt={dish.name} className="w-full h-full object-cover" />}
       </div>
 
       {/* Info */}
@@ -272,12 +249,24 @@ export function MenuClient({
   fullName,
   companyName,
   logisticsConfig,
+  bookingWindowDays,
   initialDate,
   initialMenus,
   initialOrderedMenuIds,
   weekOrderDates: initialWeekOrderDates,
 }: Props) {
-  const weekDays = getWeekDays(new Date())
+  // Build list of exactly bookingWindowDays operational days starting from today
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const weekDays: Date[] = []
+  const cursor = new Date(today)
+  for (let safety = 0; weekDays.length < bookingWindowDays && safety < 60; safety++) {
+    const dow = cursor.getDay()
+    const cfg = logisticsConfig.find((c) => c.day_of_week === dow)
+    if (cfg?.is_operational) weekDays.push(new Date(cursor))
+    cursor.setDate(cursor.getDate() + 1)
+  }
+  const allowedDates = new Set(weekDays.map((d) => toLocalISO(d)))
   const [selectedDate, setSelectedDate] = useState(initialDate)
   const [menus, setMenus] = useState(initialMenus)
   const [orderedMenuIds, setOrderedMenuIds] = useState(initialOrderedMenuIds)
@@ -293,7 +282,7 @@ export function MenuClient({
   const [menuCatFilter, setMenuCatFilter] = useState('ALL')
 
   const supabase = createClient()
-  const canEdit = isEditable(selectedDate, logisticsConfig)
+  const canEdit = isEditable(selectedDate, logisticsConfig, allowedDates)
 
   const handleDayChange = useCallback(async (date: string) => {
     if (date === selectedDate) return

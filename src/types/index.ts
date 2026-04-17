@@ -66,6 +66,11 @@ export interface LogisticsConfig {
   is_operational: boolean
 }
 
+export interface GlobalSettings {
+  id: boolean
+  booking_window_days: number
+}
+
 export interface Order {
   id: string
   employee_id: string
