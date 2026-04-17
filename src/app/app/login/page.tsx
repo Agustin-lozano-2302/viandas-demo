@@ -18,14 +18,22 @@ export default function EmployeeLoginPage() {
 
     const supabase = createClient()
 
-    // Employees authenticate using DNI as the email identifier
-    const { error } = await supabase.auth.signInWithPassword({
+    const { error: authError } = await supabase.auth.signInWithPassword({
       email: `${dni}@employee.viandascorp.internal`,
       password,
     })
 
-    if (error) {
-      setError('DNI o contraseña incorrectos')
+    if (authError) {
+      const msg = authError.message.toLowerCase()
+      if (msg.includes('invalid login credentials') || msg.includes('invalid credentials')) {
+        setError('DNI o contraseña incorrectos. Revisá que estén bien escritos.')
+      } else if (msg.includes('email not confirmed')) {
+        setError('Tu cuenta todavía no fue confirmada. Contactá a tu empresa.')
+      } else if (msg.includes('too many requests') || msg.includes('rate limit')) {
+        setError('Demasiados intentos fallidos. Esperá unos minutos e intentá de nuevo.')
+      } else {
+        setError('No pudimos iniciar sesión. Intentá de nuevo más tarde.')
+      }
       setLoading(false)
       return
     }
@@ -90,6 +98,7 @@ export default function EmployeeLoginPage() {
             {loading ? 'Ingresando...' : 'Ingresar'}
           </button>
         </form>
+
         <p className="text-center text-sm text-cream/40 mt-4">
           ¿No tenés cuenta?{' '}
           <a href="/app/register" className="text-teal hover:underline">

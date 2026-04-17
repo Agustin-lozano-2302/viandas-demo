@@ -8,10 +8,12 @@ const DAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Vierne
 
 interface Props {
   configs: LogisticsConfig[]
+  bookingWindowDays: number
 }
 
-export function LogisticsClient({ configs: initial }: Props) {
+export function LogisticsClient({ configs: initial, bookingWindowDays: initialWindow }: Props) {
   const [configs, setConfigs] = useState(initial)
+  const [bookingWindowDays, setBookingWindowDays] = useState(initialWindow)
   const [isPending, startTransition] = useTransition()
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -25,7 +27,8 @@ export function LogisticsClient({ configs: initial }: Props) {
     setError(null)
     startTransition(async () => {
       const result = await saveLogisticsConfig(
-        configs.map(({ id, cutoff_time, is_operational }) => ({ id, cutoff_time, is_operational }))
+        configs.map(({ id, cutoff_time, is_operational }) => ({ id, cutoff_time, is_operational })),
+        bookingWindowDays
       )
       if (result?.error) {
         setError(result.error)
@@ -117,6 +120,37 @@ export function LogisticsClient({ configs: initial }: Props) {
       <p className="text-xs text-cream/30 mt-4">
         Los pedidos recibidos después del horario de corte quedan pendientes para el siguiente día operativo.
       </p>
+
+      {/* Booking window */}
+      <div className="mt-8">
+        <h2 className="text-base font-semibold text-cream mb-1">Ventana de pedidos</h2>
+        <p className="text-sm text-cream/50 mb-4">Cuántos días en adelanto puede pedir un usuario</p>
+        <div className="bg-surface border border-cream/10 rounded-xl px-5 py-4 flex items-center justify-between gap-4">
+          <span className="text-sm text-cream">Días de anticipación máximos</span>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => { setBookingWindowDays((v) => Math.max(0, v - 1)); setSaved(false) }}
+              className="w-8 h-8 rounded-lg bg-carbon border border-cream/20 text-cream text-lg leading-none flex items-center justify-center hover:border-cream/40 transition-colors"
+            >
+              −
+            </button>
+            <span className="w-6 text-center text-sm font-semibold text-cream tabular-nums">
+              {bookingWindowDays}
+            </span>
+            <button
+              onClick={() => { setBookingWindowDays((v) => Math.min(14, v + 1)); setSaved(false) }}
+              className="w-8 h-8 rounded-lg bg-carbon border border-cream/20 text-cream text-lg leading-none flex items-center justify-center hover:border-cream/40 transition-colors"
+            >
+              +
+            </button>
+          </div>
+        </div>
+        <p className="text-xs text-cream/30 mt-2">
+          {bookingWindowDays === 0
+            ? 'Solo se puede pedir para el día de hoy.'
+            : `Los usuarios pueden pedir hasta ${bookingWindowDays} ${bookingWindowDays === 1 ? 'día' : 'días'} antes.`}
+        </p>
+      </div>
     </div>
   )
 }

@@ -33,31 +33,43 @@ function nowInTZ(): { h: number; m: number; s: number; dayOfWeek: number } {
 async function assertBeforeCutoff(date: string, supabase: Awaited<ReturnType<typeof createClient>>): Promise<string | null> {
   const todayISO = toLocalISO(new Date())
 
-  // Block past dates
-  if (date < todayISO) {
-    return 'No podés modificar pedidos de días anteriores.'
+  if (date < todayISO) return 'No podés modificar pedidos de días anteriores.'
+
+  // Fetch settings and logistics config in parallel
+  const [{ data: globalSettings }, { data: allConfigs }] = await Promise.all([
+    supabase.from('global_settings').select('booking_window_days').single(),
+    supabase.from('logistics_config').select('day_of_week, is_operational, cutoff_time'),
+  ])
+
+  const bookingWindowDays = globalSettings?.booking_window_days ?? 2
+
+  // Find the calendar date of the N-th operational day from today (same logic as client)
+  const operationalDows = new Set(
+    (allConfigs ?? []).filter((c) => c.is_operational).map((c) => c.day_of_week)
+  )
+  let opCount = 0
+  const cursor = new Date()
+  cursor.setHours(0, 0, 0, 0)
+  let maxAllowedISO = todayISO
+  for (let i = 0; i < 60; i++) {
+    if (operationalDows.has(cursor.getDay())) {
+      opCount++
+      maxAllowedISO = toLocalISO(cursor)
+      if (opCount >= bookingWindowDays) break
+    }
+    cursor.setDate(cursor.getDate() + 1)
   }
 
-  // Block dates beyond today + 2 days
-  const maxDate = new Date()
-  maxDate.setDate(maxDate.getDate() + 2)
-  const maxDateISO = toLocalISO(maxDate)
-  if (date > maxDateISO) {
-    return 'Solo podés pedir con hasta 2 días de antelación.'
+  if (date > maxAllowedISO) {
+    return `Solo podés pedir con hasta ${bookingWindowDays} ${bookingWindowDays === 1 ? 'día operativo' : 'días operativos'} de antelación.`
   }
 
-  // Today — check cutoff for this day of week
+  // Today — check cutoff
   if (date === todayISO) {
     const { dayOfWeek, h: curH, m: curM, s: curS } = nowInTZ()
-    const { data: config } = await supabase
-      .from('logistics_config')
-      .select('cutoff_time, is_operational')
-      .eq('day_of_week', dayOfWeek)
-      .single()
+    const config = (allConfigs ?? []).find((c) => c.day_of_week === dayOfWeek)
 
-    if (!config || !config.is_operational) {
-      return 'Este día no es operativo.'
-    }
+    if (!config || !config.is_operational) return 'Este día no es operativo.'
 
     const [ch, cm] = (config.cutoff_time as string).split(':').map(Number)
     const currentSeconds = curH * 3600 + curM * 60 + curS

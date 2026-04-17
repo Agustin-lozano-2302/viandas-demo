@@ -38,6 +38,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
     { data: logisticsConfig },
     { data: initialMenus },
     { data: weekOrders },
+    { data: globalSettings },
   ] = await Promise.all([
     supabase
       .from('employees')
@@ -56,6 +57,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
       .eq('employee_id', user.id)
       .gte('date', from)
       .lte('date', to),
+    supabase.from('global_settings').select('booking_window_days').single(),
   ])
 
   if (!employeeRow) redirect('/app/login')
@@ -74,6 +76,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
       fullName={employeeRow.full_name}
       companyName={company?.name ?? ''}
       logisticsConfig={(logisticsConfig ?? []) as LogisticsConfig[]}
+      bookingWindowDays={globalSettings?.booking_window_days ?? 2}
       initialDate={initialDate}
       initialMenus={menus}
       initialOrderedMenuIds={initialOrderedMenuIds}
