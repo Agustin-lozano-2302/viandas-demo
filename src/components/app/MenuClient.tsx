@@ -169,7 +169,7 @@ function DishCard({
 
       {/* Photo */}
       <div className="aspect-4/3 bg-carbon overflow-hidden">
-        <img src={dish.photo_url || ''} alt={dish.name} className="w-full h-full object-cover" />
+        {dish.photo_url && <img src={dish.photo_url} alt={dish.name} className="w-full h-full object-cover" />}
       </div>
 
       {/* Info */}
@@ -222,7 +222,7 @@ function DishCardDesktop({
     >
       {/* Photo */}
       <div className="w-28 h-24 shrink-0 bg-carbon overflow-hidden">
-        <img src={dish.photo_url || ''} alt={dish.name} className="w-full h-full object-cover" />
+        {dish.photo_url && <img src={dish.photo_url} alt={dish.name} className="w-full h-full object-cover" />}
       </div>
 
       {/* Info */}

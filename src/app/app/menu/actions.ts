@@ -3,14 +3,35 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 
-function toLocalISO(d: Date) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const TZ = 'America/Argentina/Buenos_Aires'
+
+function toLocalISO(d: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d)
+}
+
+function nowInTZ(): { h: number; m: number; s: number; dayOfWeek: number } {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: TZ,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    weekday: 'short',
+    hour12: false,
+  }).formatToParts(new Date())
+  const get = (type: string) => parseInt(parts.find((p) => p.type === type)!.value)
+  const weekdayStr = parts.find((p) => p.type === 'weekday')!.value
+  const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+  return {
+    h: get('hour'),
+    m: get('minute'),
+    s: get('second'),
+    dayOfWeek: weekdays.indexOf(weekdayStr),
+  }
 }
 
 // Rule 5: Validate cutoff server-side
 async function assertBeforeCutoff(date: string, supabase: Awaited<ReturnType<typeof createClient>>): Promise<string | null> {
-  const today = new Date()
-  const todayISO = toLocalISO(today)
+  const todayISO = toLocalISO(new Date())
 
   // Block past dates
   if (date < todayISO) {
@@ -18,8 +39,8 @@ async function assertBeforeCutoff(date: string, supabase: Awaited<ReturnType<typ
   }
 
   // Block dates beyond today + 2 days
-  const maxDate = new Date(today)
-  maxDate.setDate(today.getDate() + 2)
+  const maxDate = new Date()
+  maxDate.setDate(maxDate.getDate() + 2)
   const maxDateISO = toLocalISO(maxDate)
   if (date > maxDateISO) {
     return 'Solo podés pedir con hasta 2 días de antelación.'
@@ -27,7 +48,7 @@ async function assertBeforeCutoff(date: string, supabase: Awaited<ReturnType<typ
 
   // Today — check cutoff for this day of week
   if (date === todayISO) {
-    const dayOfWeek = new Date().getDay()
+    const { dayOfWeek, h: curH, m: curM, s: curS } = nowInTZ()
     const { data: config } = await supabase
       .from('logistics_config')
       .select('cutoff_time, is_operational')
@@ -38,11 +59,11 @@ async function assertBeforeCutoff(date: string, supabase: Awaited<ReturnType<typ
       return 'Este día no es operativo.'
     }
 
-    const [h, m] = (config.cutoff_time as string).split(':').map(Number)
-    const cutoff = new Date()
-    cutoff.setHours(h, m, 0, 0)
+    const [ch, cm] = (config.cutoff_time as string).split(':').map(Number)
+    const currentSeconds = curH * 3600 + curM * 60 + curS
+    const cutoffSeconds = ch * 3600 + cm * 60
 
-    if (new Date() >= cutoff) {
+    if (currentSeconds >= cutoffSeconds) {
       return `El horario de corte (${(config.cutoff_time as string).slice(0, 5)}) ya pasó. No podés modificar tu pedido.`
     }
   }
