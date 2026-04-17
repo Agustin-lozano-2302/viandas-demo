@@ -23,3 +23,32 @@ export async function removeDishFromMenu(id: string) {
   if (error) return { error: 'Error al quitar el plato del menú. Intentá de nuevo.' }
   revalidatePath('/backoffice/menu-planner')
 }
+
+export async function assignDishToDates(
+  dish_id: string,
+  datesToAdd: string[],
+  datesToRemove: string[]
+) {
+  const supabase = await createClient()
+
+  if (datesToAdd.length > 0) {
+    const { error } = await supabase
+      .from('daily_menus')
+      .upsert(
+        datesToAdd.map((date) => ({ date, dish_id })),
+        { onConflict: 'date,dish_id', ignoreDuplicates: true }
+      )
+    if (error) return { error: 'Error al asignar fechas. Intentá de nuevo.' }
+  }
+
+  if (datesToRemove.length > 0) {
+    const { error } = await supabase
+      .from('daily_menus')
+      .delete()
+      .eq('dish_id', dish_id)
+      .in('date', datesToRemove)
+    if (error) return { error: 'Error al quitar fechas. Intentá de nuevo.' }
+  }
+
+  revalidatePath('/backoffice/menu-planner')
+}
